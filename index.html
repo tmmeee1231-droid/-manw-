@@ -18,7 +18,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (() => {
  const URL="https://jxfddexgywjnivghndpj.supabase.co",KEY="sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR";
- const el=id=>document.getElementById(id),client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ const el=id=>document.getElementById(id),client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"killua-owner-auth-v1"}});
  let accessToken="",currentCode="",activeSession=null,activePeer=null,activeControlChannel=null,signalTimer=null;
  async function api(action,extra={}){const response=await fetch(URL+"/functions/v1/device-pairing",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({action,...extra})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||"تعذر تنفيذ الطلب");return data;}
  function renderDevice(d){const box=document.createElement("article");box.className="device";const h=document.createElement("h3");h.textContent=d.device_name||"جهاز كيلوا";const st=document.createElement("div");st.className="state";st.textContent="الحالة: "+(d.status==="approved"?"معتمد":d.status==="pending"?"بانتظار موافقة المالك":d.status==="revoked"?"تم إلغاء الربط":d.status);const date=document.createElement("p");date.className="muted";date.textContent="تاريخ الطلب: "+new Date(d.created_at).toLocaleString("ar-EG");box.append(h,st,date);if(d.status==="approved"){const stream=document.createElement("button");stream.className="btn";stream.textContent="بدء بث الشاشة";stream.addEventListener("click",()=>startStream(d));box.append(stream);}if(d.status!=="revoked"){const b=document.createElement("button");b.className="btn secondary";b.style.marginInlineStart="8px";b.textContent=d.status==="approved"?"إلغاء الربط":"اعتماد الجهاز";b.addEventListener("click",async()=>{b.disabled=true;try{await api(d.status==="approved"?"revoke_device":"approve_device",{device_id:d.id});await loadDevices();}catch(e){el("authstatus").textContent=e.message;b.disabled=false;}});box.append(b);}return box;}
@@ -77,7 +77,29 @@
    }catch(e){el("streamstatus").textContent="فشل بدء البث: "+e.message;await stopStream();}
  }
 
- async function start(){try{let {data:{session}}=await client.auth.getSession();if(!session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}accessToken=session.access_token;el("authstatus").textContent="متصل بحساب المالك. يمكنك إنشاء رمز ومراجعة طلبات الأجهزة.";el("pair").disabled=false;await loadDevices();}catch(e){el("authstatus").textContent="فشل تسجيل جلسة المالك: "+(e.message||"تحقق من تفعيل Anonymous Sign-ins في Supabase Auth.");el("pair").disabled=true;}}
+ client.auth.onAuthStateChange((event,session)=>{
+   if(session){
+     accessToken=session.access_token;
+     if(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"){
+       el("authstatus").textContent="تم استعادة جلسة المالك. صلاحيات اعتماد الأجهزة محفوظة على الخادم.";
+       loadDevices().catch(e=>{el("authstatus").textContent="تعذر تحديث الأجهزة: "+e.message;});
+     }
+   }
+ });
+ async function restoreOwnerSession(){
+   const {data:{session},error}=await client.auth.getSession();
+   if(error)throw error;
+   if(session){accessToken=session.access_token;return session;}
+   const result=await client.auth.signInAnonymously();
+   if(result.error)throw result.error;
+   session=result.data.session;
+   if(!session)throw new Error("لم يتم إنشاء جلسة مالك.");
+   accessToken=session.access_token;
+   return session;
+ }
+ async function start(){try{await restoreOwnerSession();el("authstatus").textContent="متصل بحساب المالك. اعتماد الأجهزة محفوظ ولا يُلغى بتحديث الصفحة.";el("pair").disabled=false;await loadDevices();}catch(e){el("authstatus").textContent="فشل استعادة جلسة المالك: "+(e.message||"تحقق من تفعيل Anonymous Sign-ins في Supabase Auth.");el("pair").disabled=true;}}
+ window.addEventListener("pageshow",()=>{restoreOwnerSession().then(()=>loadDevices()).catch(e=>{el("authstatus").textContent="تعذر استعادة الجلسة: "+e.message;});});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&accessToken)loadDevices().catch(()=>{});});
  el("pair").addEventListener("click",async()=>{const b=el("pair");b.disabled=true;try{const r=await api("create_code");currentCode=r.code;el("paircode").textContent=currentCode;el("copy").disabled=false;el("pairnote").textContent="الرمز صالح لمدة 5 دقائق فقط. أدخله في تطبيق الجهاز المراد ربطه.";}catch(e){el("pairnote").textContent=e.message;}finally{b.disabled=false;}});
  el("copy").addEventListener("click",async()=>{if(!currentCode)return;try{await navigator.clipboard.writeText(currentCode);el("pairnote").textContent="تم نسخ رمز الربط.";}catch{el("pairnote").textContent="تعذر النسخ تلقائيًا؛ حدد الرمز وانسخه.";}});
 
