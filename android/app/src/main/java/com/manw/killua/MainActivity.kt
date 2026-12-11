@@ -1,8 +1,14 @@
 package com.manw.killua
 
 import android.os.Bundle
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -190,6 +196,23 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var messageIsError by remember { mutableStateOf(false) }
     var deviceStatus by remember { mutableStateOf("unknown") }
+    var broadcasting by remember { mutableStateOf(false) }
+    val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val projectionData = result.data
+        if (result.resultCode == Activity.RESULT_OK && projectionData != null) {
+            val serviceIntent = Intent(context, ScreenBroadcastService::class.java)
+                .putExtra(ScreenBroadcastService.EXTRA_RESULT_CODE, result.resultCode)
+                .putExtra(ScreenBroadcastService.EXTRA_PROJECTION_DATA, projectionData)
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(serviceIntent) else context.startService(serviceIntent)
+            broadcasting = true
+            message = "تم السماح بمشاركة الشاشة. افتح لوحة كيلوا لبدء جلسة البث."
+            messageIsError = false
+        } else {
+            broadcasting = false
+            message = "لم تتم الموافقة على مشاركة الشاشة."
+            messageIsError = true
+        }
+    }
 
     LaunchedEffect(paired) {
         if (paired) {
@@ -245,6 +268,26 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                             else "افتح لوحة كيلوا من جهاز المالك، وأنشئ رمز ربط صالحًا لمدة 5 دقائق، ثم أدخله هنا.",
                             color = Muted, fontSize = 12.sp, lineHeight = 19.sp
                         )
+                        if (paired && deviceStatus == "approved") {
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    val manager = context.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                                    projectionLauncher.launch(manager.createScreenCaptureIntent())
+                                },
+                                enabled = !busy && !broadcasting,
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Red)
+                            ) { Text(if (broadcasting) "البث جاهز — افتح لوحة المالك" else "السماح ببث الشاشة") }
+                            if (broadcasting) {
+                                OutlinedButton(onClick = {
+                                    context.stopService(Intent(context, ScreenBroadcastService::class.java))
+                                    broadcasting = false
+                                    message = "تم إيقاف بث الشاشة من هذا الهاتف."
+                                }, modifier = Modifier.fillMaxWidth()) { Text("إيقاف البث من الهاتف") }
+                            }
+                            Text("سيظهر مربع موافقة أندرويد وإشعار دائم أثناء مشاركة الشاشة.", color = Muted, fontSize = 11.sp)
+                        }
                         if (paired) {
                             Spacer(Modifier.height(12.dp))
                             OutlinedButton(
