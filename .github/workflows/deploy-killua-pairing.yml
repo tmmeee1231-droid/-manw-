@@ -34,4 +34,4 @@ jobs:
       - name: Deploy KILLUA pairing function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy device-pairing --project-ref jxfddexgywjnivghndpj --no-verify-jwt
+        run: supabase functions deploy device-pairing --project-ref jxfddexgywjnivghndpj --no-verify-jwt --yes
