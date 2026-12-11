@@ -19,13 +19,63 @@
 (() => {
  const URL="https://jxfddexgywjnivghndpj.supabase.co",KEY="sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR";
  const el=id=>document.getElementById(id),client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
- let accessToken="",currentCode="";
+ let accessToken="",currentCode="",activeSession=null,activePeer=null,signalTimer=null;
  async function api(action,extra={}){const response=await fetch(URL+"/functions/v1/device-pairing",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({action,...extra})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||"تعذر تنفيذ الطلب");return data;}
- function renderDevice(d){const box=document.createElement("article");box.className="device";const h=document.createElement("h3");h.textContent=d.device_name||"جهاز كيلوا";const st=document.createElement("div");st.className="state";st.textContent="الحالة: "+(d.status==="approved"?"معتمد":d.status==="pending"?"بانتظار موافقة المالك":d.status==="revoked"?"تم إلغاء الربط":d.status);const date=document.createElement("p");date.className="muted";date.textContent="تاريخ الطلب: "+new Date(d.created_at).toLocaleString("ar-EG");box.append(h,st,date);if(d.status!=="revoked"){const b=document.createElement("button");b.className="btn "+(d.status==="approved"?"secondary":"");b.textContent=d.status==="approved"?"إلغاء الربط":"اعتماد الجهاز";b.addEventListener("click",async()=>{b.disabled=true;try{await api(d.status==="approved"?"revoke_device":"approve_device",{device_id:d.id});await loadDevices();}catch(e){el("authstatus").textContent=e.message;b.disabled=false;}});box.append(b);}return box;}
+ function renderDevice(d){const box=document.createElement("article");box.className="device";const h=document.createElement("h3");h.textContent=d.device_name||"جهاز كيلوا";const st=document.createElement("div");st.className="state";st.textContent="الحالة: "+(d.status==="approved"?"معتمد":d.status==="pending"?"بانتظار موافقة المالك":d.status==="revoked"?"تم إلغاء الربط":d.status);const date=document.createElement("p");date.className="muted";date.textContent="تاريخ الطلب: "+new Date(d.created_at).toLocaleString("ar-EG");box.append(h,st,date);if(d.status==="approved"){const stream=document.createElement("button");stream.className="btn";stream.textContent="بدء بث الشاشة";stream.addEventListener("click",()=>startStream(d));box.append(stream);}if(d.status!=="revoked"){const b=document.createElement("button");b.className="btn secondary";b.style.marginInlineStart="8px";b.textContent=d.status==="approved"?"إلغاء الربط":"اعتماد الجهاز";b.addEventListener("click",async()=>{b.disabled=true;try{await api(d.status==="approved"?"revoke_device":"approve_device",{device_id:d.id});await loadDevices();}catch(e){el("authstatus").textContent=e.message;b.disabled=false;}});box.append(b);}return box;}
  async function loadDevices(){el("devices").replaceChildren();const result=await api("list_devices");if(!result.devices||!result.devices.length){const p=document.createElement("div");p.className="status";p.textContent="لا توجد أجهزة بعد. أنشئ رمز ربط ثم أدخله في التطبيق.";el("devices").append(p);return;}result.devices.forEach(d=>el("devices").append(renderDevice(d)));}
+
+ async function stopStream(){
+   if(signalTimer)clearInterval(signalTimer);
+   signalTimer=null;
+   if(activePeer){activePeer.close();activePeer=null;}
+   if(activeSession){try{await api("owner_end_session",{session_id:activeSession});}catch(e){}}
+   activeSession=null;
+   el("screenvideo").srcObject=null;
+   el("videoempty").style.display="block";
+   el("stopstream").disabled=true;
+   el("streamstatus").textContent="تم إيقاف جلسة البث.";
+ }
+ async function startStream(device){
+   if(activeSession)await stopStream();
+   el("streamstatus").textContent="جارٍ طلب جلسة بث من الهاتف...";
+   try{
+     const created=await api("start_session",{device_id:device.id});
+     activeSession=created.session.id;
+     const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+     activePeer=pc;
+     pc.ontrack=e=>{el("screenvideo").srcObject=e.streams[0];el("videoempty").style.display="none";el("streamstatus").textContent="البث المباشر متصل.";};
+     pc.onconnectionstatechange=()=>{el("streamstatus").textContent="حالة البث: "+pc.connectionState;};
+     pc.onicecandidate=e=>{if(e.candidate&&activeSession===created.session.id)api("owner_send_signal",{session_id:activeSession,payload:{type:"candidate",candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}}).catch(()=>{});};
+     const offer=await pc.createOffer();
+     await pc.setLocalDescription(offer);
+     await api("owner_send_signal",{session_id:activeSession,payload:{type:"offer",sdp:offer.sdp}});
+     const sessionId=activeSession;
+     const queued=[];
+     signalTimer=setInterval(async()=>{
+       if(activeSession!==sessionId)return;
+       try{
+         const result=await api("owner_poll_signals",{session_id:sessionId});
+         for(const signal of (result.signals||[])){
+           if(signal.type==="answer"&&!pc.remoteDescription){
+             await pc.setRemoteDescription({type:"answer",sdp:signal.sdp});
+             for(const candidate of queued.splice(0))await pc.addIceCandidate(candidate);
+           } else if(signal.type==="candidate"&&signal.candidate){
+             const candidate={candidate:signal.candidate,sdpMid:signal.sdpMid,sdpMLineIndex:signal.sdpMLineIndex};
+             if(pc.remoteDescription)await pc.addIceCandidate(candidate);else queued.push(candidate);
+           }
+         }
+         if(result.status==="ended")await stopStream();
+       }catch(e){el("streamstatus").textContent="تعذر استقبال إشارة البث: "+e.message;}
+     },800);
+     el("stopstream").disabled=false;
+     el("streamstatus").textContent="تم إرسال طلب البث. افتح التطبيق على الهاتف ووافق على مشاركة الشاشة.";
+   }catch(e){el("streamstatus").textContent="فشل بدء البث: "+e.message;await stopStream();}
+ }
+
  async function start(){try{let {data:{session}}=await client.auth.getSession();if(!session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}accessToken=session.access_token;el("authstatus").textContent="متصل بحساب المالك. يمكنك إنشاء رمز ومراجعة طلبات الأجهزة.";el("pair").disabled=false;await loadDevices();}catch(e){el("authstatus").textContent="فشل تسجيل جلسة المالك: "+(e.message||"تحقق من تفعيل Anonymous Sign-ins في Supabase Auth.");el("pair").disabled=true;}}
  el("pair").addEventListener("click",async()=>{const b=el("pair");b.disabled=true;try{const r=await api("create_code");currentCode=r.code;el("paircode").textContent=currentCode;el("copy").disabled=false;el("pairnote").textContent="الرمز صالح لمدة 5 دقائق فقط. أدخله في تطبيق الجهاز المراد ربطه.";}catch(e){el("pairnote").textContent=e.message;}finally{b.disabled=false;}});
  el("copy").addEventListener("click",async()=>{if(!currentCode)return;try{await navigator.clipboard.writeText(currentCode);el("pairnote").textContent="تم نسخ رمز الربط.";}catch{el("pairnote").textContent="تعذر النسخ تلقائيًا؛ حدد الرمز وانسخه.";}});
+ el("stopstream").addEventListener("click",stopStream);
  el("refresh").addEventListener("click",()=>loadDevices().then(()=>el("authstatus").textContent="تم تحديث الأجهزة.").catch(e=>el("authstatus").textContent=e.message));start();
 })();
 </script></body></html>
