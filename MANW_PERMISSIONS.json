@@ -1,0 +1,40 @@
+{
+  "app": "MANW KILLUA",
+  "version": 1,
+  "mode": "consent_required",
+  "permissions": {
+    "accessibility_service": {
+      "enabled": false,
+      "requires_explicit_system_consent": true,
+      "purpose": "User-visible accessibility actions only"
+    },
+    "screen_capture": {
+      "enabled": false,
+      "requires_system_prompt_each_session": true
+    },
+    "camera": {
+      "enabled": false,
+      "requires_in_app_action_and_android_permission": true
+    },
+    "microphone": {
+      "enabled": false,
+      "requires_in_app_action_and_android_permission": true
+    },
+    "location": {
+      "enabled": false,
+      "requires_explicit_android_permission": true
+    },
+    "background_service": {
+      "enabled": false,
+      "requires_visible_persistent_notification": true,
+      "user_can_stop": true
+    }
+  },
+  "security": {
+    "hidden_mode": false,
+    "stealth_capture": false,
+    "bypass_lock_screen": false,
+    "remote_actions_require_active_session": true,
+    "pairing_requires_user_confirmation_on_client": true
+  }
+}
