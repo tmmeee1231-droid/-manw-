@@ -14,6 +14,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "APP_GATE_PASSWORD", "\"$gatePassword\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
