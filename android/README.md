@@ -20,3 +20,9 @@ The current app is only a password-gated dashboard wrapper. It does not
 silently monitor devices, access camera/microphone, or start remote sessions.
 Any future device connection must require explicit on-device consent and a
 visible way to stop the session.
+
+## GitHub Actions
+
+Pushing changes under `android/` starts the `Build KILLUA Android APK`
+workflow. The installable APK is uploaded as the `KILLUA-debug-apk` artifact
+when the repository secret `KILLUA_APP_PASSWORD` is configured.
