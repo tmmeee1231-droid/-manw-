@@ -7,7 +7,10 @@ import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 
 class KilluaAccessibilityService : AccessibilityService() {
-    override fun onServiceConnected() { instance = this }
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onDestroy() {
@@ -16,17 +19,25 @@ class KilluaAccessibilityService : AccessibilityService() {
     }
 
     fun dispatchRemoteGesture(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Long) {
-        val keyguard = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-        if (keyguard.isKeyguardLocked) return
-        val metrics = resources.displayMetrics
-        val sx = (x1.coerceIn(0f, 1f) * metrics.widthPixels).coerceIn(0f, metrics.widthPixels.toFloat() - 1f)
-        val sy = (y1.coerceIn(0f, 1f) * metrics.heightPixels).coerceIn(0f, metrics.heightPixels.toFloat() - 1f)
-        val ex = (x2.coerceIn(0f, 1f) * metrics.widthPixels).coerceIn(0f, metrics.widthPixels.toFloat() - 1f)
-        val ey = (y2.coerceIn(0f, 1f) * metrics.heightPixels).coerceIn(0f, metrics.heightPixels.toFloat() - 1f)
-        val path = Path().apply { moveTo(sx, sy); lineTo(ex, ey) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(60L, 1500L))
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        dispatchGesture(gesture, null, null)
+        try {
+            val keyguard = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+            if (keyguard.isKeyguardLocked) return
+            val metrics = resources.displayMetrics
+            val maxX = (metrics.widthPixels - 1).coerceAtLeast(1).toFloat()
+            val maxY = (metrics.heightPixels - 1).coerceAtLeast(1).toFloat()
+            val sx = (x1.coerceIn(0f, 1f) * metrics.widthPixels).coerceIn(0f, maxX)
+            val sy = (y1.coerceIn(0f, 1f) * metrics.heightPixels).coerceIn(0f, maxY)
+            val ex = (x2.coerceIn(0f, 1f) * metrics.widthPixels).coerceIn(0f, maxX)
+            val ey = (y2.coerceIn(0f, 1f) * metrics.heightPixels).coerceIn(0f, maxY)
+            val path = Path().apply { moveTo(sx, sy); lineTo(ex, ey) }
+            val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(60L, 1500L))
+            val gesture = GestureDescription.Builder().addStroke(stroke).build()
+            dispatchGesture(gesture, null, null)
+        } catch (_: RuntimeException) {
+            // Android may reject a gesture while accessibility is changing state.
+        } catch (_: SecurityException) {
+            // The user may revoke accessibility while a gesture is in flight.
+        }
     }
 
     companion object {
