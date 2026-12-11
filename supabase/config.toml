@@ -1,0 +1,2 @@
+[functions.device-credentials]
+verify_jwt = false
