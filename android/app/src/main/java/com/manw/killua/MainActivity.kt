@@ -51,6 +51,7 @@ private fun KilluaApp() {
     var visible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var attempts by remember { mutableIntStateOf(0) }
+    var lockedUntil by remember { mutableLongStateOf(0L) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -78,7 +79,9 @@ private fun KilluaApp() {
                     error = error,
                     onUnlock = {
                         val expected = BuildConfig.APP_GATE_PASSWORD
-                        if (expected.isBlank()) {
+                        if (System.currentTimeMillis() < lockedUntil) {
+                            error = "تم إيقاف المحاولات مؤقتًا. انتظر نصف دقيقة."
+                        } else if (expected.isBlank()) {
                             error = "إعداد كلمة المرور غير مكتمل. يلزم ضبط KILLUA_APP_PASSWORD قبل البناء."
                         } else if (constantTimeEquals(password, expected)) {
                             unlocked = true
@@ -87,12 +90,13 @@ private fun KilluaApp() {
                             error = ""
                         } else {
                             attempts++
-                            error = if (attempts >= 5) {
-                                "كلمة المرور غير صحيحة. أغلق التطبيق وحاول لاحقًا."
+                            if (attempts >= 5) {
+                                lockedUntil = System.currentTimeMillis() + 30_000L
+                                attempts = 0
+                                error = "محاولات كثيرة. انتظر نصف دقيقة."
                             } else {
-                                "كلمة المرور غير صحيحة (" + (5 - attempts) + " محاولات متبقية)."
+                                error = "كلمة المرور غير صحيحة (" + (5 - attempts) + " محاولات متبقية)."
                             }
-                            if (attempts >= 5) attempts = 0
                         }
                     }
                 )
