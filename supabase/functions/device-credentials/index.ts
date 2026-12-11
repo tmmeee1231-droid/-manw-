@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
       }
 
       const bearer = req.headers.get("Authorization") || "";
-      const token = bearer.replace(/^Bearer\\s+/i, "");
+      const token = bearer.replace(/^Bearer\s+/i, "");
       if (!token) return json({ error: "Sign-in required" }, 401);
 
       const userClient = createClient(supabaseUrl, anonKey, {
