@@ -5,6 +5,8 @@ import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -197,6 +199,10 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
     var messageIsError by remember { mutableStateOf(false) }
     var deviceStatus by remember { mutableStateOf("unknown") }
     var broadcasting by remember { mutableStateOf(false) }
+    var pendingProjectionIntent by remember { mutableStateOf<Intent?>(null) }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pendingProjectionIntent?.let { projectionLauncher.launch(it) }
+    }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val projectionData = result.data
         if (result.resultCode == Activity.RESULT_OK && projectionData != null) {
@@ -273,7 +279,13 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                             Button(
                                 onClick = {
                                     val manager = context.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                                    projectionLauncher.launch(manager.createScreenCaptureIntent())
+                                    val captureIntent = manager.createScreenCaptureIntent()
+                                    if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                        pendingProjectionIntent = captureIntent
+                                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        projectionLauncher.launch(captureIntent)
+                                    }
                                 },
                                 enabled = !busy && !broadcasting,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
