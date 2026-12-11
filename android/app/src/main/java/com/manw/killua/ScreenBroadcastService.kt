@@ -87,7 +87,7 @@ class ScreenBroadcastService : Service() {
                 .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl!!.eglBaseContext, true, true))
                 .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl!!.eglBaseContext))
                 .createPeerConnectionFactory()
-            videoSource = factory!!.createVideoSource(false)
+            videoSource = factory!!.createVideoSource(true)
             textureHelper = SurfaceTextureHelper.create("KilluaScreenCapture", egl!!.eglBaseContext)
             capturer = ScreenCapturerAndroid(data, object : MediaProjection.Callback() {
                 override fun onStop() { stopSelf() }
@@ -99,7 +99,9 @@ class ScreenBroadcastService : Service() {
             val width = (metrics.widthPixels / 2) * 2
             val height = (metrics.heightPixels / 2) * 2
             capturer!!.startCapture(width, height, 15)
-            videoTrack = factory!!.createVideoTrack("KILLUA_SCREEN_TRACK", videoSource)
+            videoTrack = factory!!.createVideoTrack("KILLUA_SCREEN_TRACK", videoSource).apply {
+                setEnabled(true)
+            }
             running = true
             pollSessions()
         } catch (_: Exception) {
