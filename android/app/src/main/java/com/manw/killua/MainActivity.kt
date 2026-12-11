@@ -216,8 +216,32 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
             messageIsError = true
         }
     }
-    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        pendingProjectionIntent?.let { projectionLauncher.launch(it) }
+    var notificationsAllowed by remember {
+        mutableStateOf(Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsAllowed = granted
+        if (granted) {
+            pendingProjectionIntent?.let { projectionLauncher.launch(it) }
+        } else {
+            pendingProjectionIntent = null
+            message = "إذن الإشعارات مرفوض. لن يظهر إشعار البث في درج الإشعارات؛ يمكنك تفعيله من إعدادات التطبيق."
+            messageIsError = true
+        }
+    }
+    val notificationSettingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationsAllowed = granted
+        message = if (granted) "تم تفعيل الإشعارات." else "لم يتم منح إذن الإشعارات."
+        messageIsError = !granted
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed) {
+            notificationSettingsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     LaunchedEffect(paired) {
@@ -251,6 +275,26 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
             item {
                 Text("هذا الهاتف", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
                 Text("اربط الهاتف بلوحة التحكم باستخدام رمز مؤقت ينشئه مالك اللوحة.", color = Muted, fontSize = 13.sp)
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text("إذن الإشعارات", color = Color.White, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (notificationsAllowed) "الإشعارات مسموح بها على هذا الهاتف."
+                            else "الإشعارات غير مفعّلة. فعّلها حتى يظهر إشعار واضح أثناء بث الشاشة.",
+                            color = Muted, fontSize = 12.sp
+                        )
+                        if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed) {
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { notificationSettingsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("طلب إذن الإشعارات") }
+                        }
+                    }
+                }
             }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
