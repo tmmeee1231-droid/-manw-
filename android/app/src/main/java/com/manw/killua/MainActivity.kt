@@ -48,6 +48,8 @@ private val Muted = Color(0xFFAAAAAA)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        KilluaDiagnostics.installCrashHandler(this)
+        KilluaDiagnostics.record(this, "APP_OPENED")
         setContent { KilluaApp() }
     }
 }
@@ -451,6 +453,28 @@ private fun DeviceClientScreen(
                             "رمز الربط مؤقت ويُستخدم مرة واحدة. رمز الجهاز يُحفظ مشفرًا بمفتاح Android Keystore. مشاركة الشاشة لا تبدأ إلا بموافقة Android الظاهرة، والتحكم باللمس يتطلب تفعيل إمكانية الوصول يدويًا.",
                             color = Muted, fontSize = 12.sp, lineHeight = 19.sp
                         )
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text("تشخيص الأعطال", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            "لو التطبيق وقف أو البث ظهر أسود، أنشئ تقريرًا يحتوي حالة الأذونات وآخر أحداث التطبيق وسبب آخر انهيار محفوظ.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 19.sp
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                KilluaDiagnostics.record(context, "REPORT_REQUESTED")
+                                KilluaDiagnostics.shareReport(context)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Red)
+                        ) { Text("إنشاء ومشاركة تقرير المشكلة") }
+                        Text("سيظهر التقرير قبل إرساله، وأنت تختار التطبيق الذي تشاركه من خلاله.", color = Muted, fontSize = 11.sp)
                     }
                 }
             }
