@@ -2,22 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090909"><meta name="description" content="كيلو — لوحة إدارة وربط الأجهزة بموافقة واضحة.">
+<meta name="theme-color" content="#090909"><meta name="description" content="كيلوا — لوحة إدارة وربط الأجهزة بموافقة واضحة.">
 <link rel="icon" href="assets/kilo-hawk.svg" type="image/svg+xml"><link rel="manifest" href="site.webmanifest">
 <link rel="apple-touch-icon" href="assets/kilo-hawk.svg">
-<title>كيلو | مركز التحكم</title>
+<title>كيلوا | مركز التحكم</title>
 <style>
 :root{color-scheme:dark;--red:#ff2638;--bg:#080808;--panel:#121212;--muted:#aaa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#351015 0,transparent 35%),var(--bg);color:#f5f5f5;font-family:system-ui,Tahoma,Arial;min-height:100vh}.wrap{max-width:1000px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #342025;padding:12px 0 22px;gap:12px}.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:24px}.brand img{width:58px;height:58px;object-fit:cover;border-radius:14px;border:1px solid #74202b}.brand b{color:var(--red)}.tag{font-size:12px;color:#aaa;border:1px solid #51212a;padding:7px 11px;border-radius:20px}.hero{padding:42px 0 24px}.eyebrow{color:var(--red);font-size:12px;letter-spacing:3px;font-weight:800}.hero h1{font-size:clamp(34px,7vw,64px);line-height:1.15;margin:12px 0}.hero p,.muted{color:var(--muted);line-height:1.9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:linear-gradient(145deg,#171717,#0d0d0d);border:1px solid #292929;border-radius:16px;padding:20px}.card h2{font-size:17px;margin:0 0 12px}.status{display:flex;align-items:center;gap:9px;color:#f2c4c8}.dot{width:9px;height:9px;background:#e0a33a;border-radius:50%;box-shadow:0 0 12px #e0a33a}.code{font:700 27px ui-monospace,monospace;letter-spacing:6px;color:var(--red);background:#080808;padding:15px;border-radius:10px;text-align:center;margin:14px 0}.btn{display:inline-block;border:0;border-radius:10px;padding:12px 16px;background:var(--red);color:white;font-weight:800;text-decoration:none;cursor:pointer}.btn.secondary{background:#252525;border:1px solid #444}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.notice{border-right:3px solid var(--red);background:#1a1012;padding:14px;border-radius:8px;color:#d8c7c9;line-height:1.8;margin-top:18px;font-size:13px}footer{color:#666;font-size:12px;padding:28px 0;text-align:center}a{color:#ff6673}
 </style></head>
 <body><main class="wrap">
-<header class="top"><div class="brand"><img src="assets/kilo-hawk.svg" alt="شعار الصقر"><span>كيلو <b>🦅</b></span></div><div class="tag">KILLUA • CONTROL</div></header>
-<section class="hero"><div class="eyebrow">🦅 مركز القيادة / 001</div><h1>كيلو<br><span style="color:var(--red)">تحكّم بموافقة واضحة.</span></h1><p>لوحة إدارة الأجهزة المرتبطة بحسابك. الربط الفعلي يحتاج تطبيق أندرويد على الجهاز الآخر وخادم اتصال آمن.</p></section>
+<header class="top"><div class="brand"><img src="assets/kilo-hawk.svg" alt="شعار الصقر"><span>كيلوا <b>🦅</b></span></div><div class="tag">KILLUA • CONTROL</div></header>
+<section class="hero"><div class="eyebrow">🦅 مركز القيادة / 001</div><h1>كيلوا<br><span style="color:var(--red)">تحكّم بموافقة واضحة.</span></h1><p>لوحة إدارة الأجهزة المرتبطة بحسابك. الربط الفعلي يحتاج تطبيق أندرويد على الجهاز الآخر وخادم اتصال آمن.</p></section>
 <section class="grid">
 <article class="card"><h2>حالة النظام</h2><div class="status"><span class="dot"></span> الواجهة جاهزة — لا يوجد خادم اتصال بعد</div><p class="muted">لن يتم تنفيذ أوامر على أي جهاز من هذه الصفحة وحدها.</p></article>
 <article class="card"><h2>ربط جهاز جديد</h2><p class="muted">افتح صفحة العميل على الجهاز الذي تملكه أو لديك إذن صريح لإدارته.</p><div class="code">------</div><div class="actions"><a class="btn" href="client.html">فتح صفحة الجهاز</a><button class="btn secondary" id="pair" type="button">إنشاء رمز تجريبي</button></div><p class="muted" id="pairnote">الرمز التجريبي للعرض فقط ولا يربط جهازًا فعليًا.</p></article>
 <article class="card"><h2>إجراءات الإدارة</h2><p class="muted">ستظهر هنا الأجهزة المتصلة وحالة الجلسة بعد إعداد الخادم وتطبيق أندرويد.</p><div class="actions"><button class="btn secondary" disabled>عرض الشاشة — غير متاح</button><button class="btn secondary" disabled>إدارة الجهاز — غير متاح</button></div></article>
 </section>
 <div class="notice">تنبيه أمان: يجب أن يظهر على الجهاز العميل إشعار واضح أثناء جلسة الاتصال، مع إمكانية إنهائها من الجهاز نفسه. لا يدعم المشروع إخفاء التطبيق أو تشغيل الكاميرا/الميكروفون دون علم المستخدم.</div>
-<footer>كيلو 🦅 · رمز الهوية A · MANW</footer></main>
+<footer>كيلوا 🦅 · رمز الهوية A · MANW</footer></main>
 <script>document.getElementById('pair').addEventListener('click',()=>{const n=String(Math.floor(100000+Math.random()*900000));document.querySelector('.code').textContent=n;document.getElementById('pairnote').textContent='رمز تجريبي مؤقت للواجهة فقط — غير صالح للاتصال الحقيقي.';});</script>
 </body></html>
