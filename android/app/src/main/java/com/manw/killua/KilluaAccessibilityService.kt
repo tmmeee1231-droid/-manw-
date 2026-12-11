@@ -10,10 +10,12 @@ class KilluaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        KilluaDiagnostics.record(this, "ACCESSIBILITY_CONNECTED")
     }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
     override fun onDestroy() {
+        KilluaDiagnostics.record(this, "ACCESSIBILITY_DISCONNECTED")
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -33,10 +35,10 @@ class KilluaAccessibilityService : AccessibilityService() {
             val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(60L, 1500L))
             val gesture = GestureDescription.Builder().addStroke(stroke).build()
             dispatchGesture(gesture, null, null)
-        } catch (_: SecurityException) {
-            // The user may revoke accessibility while a gesture is in flight.
-        } catch (_: RuntimeException) {
-            // Android may reject a gesture while accessibility is changing state.
+        } catch (e: SecurityException) {
+            KilluaDiagnostics.record(this, "GESTURE_SECURITY_EXCEPTION")
+        } catch (e: RuntimeException) {
+            KilluaDiagnostics.record(this, "GESTURE_RUNTIME_EXCEPTION", e.javaClass.simpleName)
         }
     }
 
