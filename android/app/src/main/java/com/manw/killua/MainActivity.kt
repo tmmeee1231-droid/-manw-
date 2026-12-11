@@ -189,6 +189,14 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
     var paired by remember { mutableStateOf(PairingApi.isPaired(context)) }
     var message by remember { mutableStateOf("") }
     var messageIsError by remember { mutableStateOf(false) }
+    var deviceStatus by remember { mutableStateOf("unknown") }
+
+    LaunchedEffect(paired) {
+        if (paired) {
+            try { deviceStatus = PairingApi.checkStatus(context) }
+            catch (e: Exception) { deviceStatus = "error"; message = e.message ?: "تعذر التحقق من حالة الربط"; messageIsError = true }
+        }
+    }
 
     BackHandler { onLock() }
     Scaffold(
@@ -221,17 +229,42 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                         Text("حالة الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            if (paired) "طلب الربط مُرسل — في انتظار موافقة المالك"
-                            else "غير مرتبط",
-                            color = if (paired) Color(0xFFFFC04D) else Red,
+                            if (!paired) "غير مرتبط" else when (deviceStatus) {
+                                "approved" -> "الجهاز معتمد من المالك"
+                                "pending" -> "طلب الربط مُرسل — في انتظار موافقة المالك"
+                                "revoked" -> "تم إلغاء ربط هذا الجهاز"
+                                "error" -> "تعذر التحقق من حالة الجهاز"
+                                else -> "جارٍ التحقق من حالة الجهاز..."
+                            },
+                            color = if (deviceStatus == "approved") Color(0xFF67D391) else if (paired) Color(0xFFFFC04D) else Red,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            if (paired) "تم حفظ بيانات الربط على هذا الهاتف بصورة مشفرة. يجب على مالك لوحة كيلوا الموافقة قبل اعتماد الجهاز."
+                            if (paired) "بيانات الربط محفوظة بأمان. حالة الجهاز تتحدث من الخادم؛ الموافقة مطلوبة قبل أي ميزة مشاركة."
                             else "افتح لوحة كيلوا من جهاز المالك، وأنشئ رمز ربط صالحًا لمدة 5 دقائق، ثم أدخله هنا.",
                             color = Muted, fontSize = 12.sp, lineHeight = 19.sp
                         )
+                        if (paired) {
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        try { deviceStatus = PairingApi.checkStatus(context); message = "تم تحديث حالة الربط."; messageIsError = false }
+                                        catch (e: Exception) { message = e.message ?: "تعذر التحقق"; messageIsError = true; deviceStatus = "error" }
+                                        finally { busy = false }
+                                    }
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (busy) "جارٍ التحقق..." else "تحديث حالة الربط") }
+                            if (deviceStatus == "revoked" || deviceStatus == "error") {
+                                TextButton(onClick = { PairingApi.clearPairing(context); paired = false; deviceStatus = "unknown"; message = "أدخل رمز ربط جديدًا من لوحة المالك." }) {
+                                    Text("إعادة ربط هذا الهاتف", color = Red)
+                                }
+                            }
+                        }
                         if (!paired) {
                             Spacer(Modifier.height(16.dp))
                             OutlinedTextField(
