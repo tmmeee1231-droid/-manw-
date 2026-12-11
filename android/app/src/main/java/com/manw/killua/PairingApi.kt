@@ -31,19 +31,42 @@ object PairingApi {
     }
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        try {
+            (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        } catch (_: Exception) {
+            try { store.deleteEntry(KEY_ALIAS) } catch (_: Exception) { }
+        }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setRandomizedEncryptionRequired(true).build())
         return generator.generateKey()
     }
-    private fun saveDeviceToken(context: Context, token: String) {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
-        prefs(context).edit().putString("device_token_enc", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .putString("device_token_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP)).apply()
+    private fun saveDeviceCredentials(context: Context, token: String, deviceId: String) {
+        var lastError: Exception? = null
+        repeat(2) { attempt ->
+            try {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+                val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
+                val saved = prefs(context).edit()
+                    .putString("device_token_enc", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                    .putString("device_token_iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+                    .putString("device_id", deviceId)
+                    .commit()
+                if (!saved) error("تعذر حفظ بيانات الربط على الهاتف")
+                KilluaDiagnostics.record(context, "PAIRING_CREDENTIALS_SAVED")
+                return
+            } catch (e: Exception) {
+                lastError = e
+                KilluaDiagnostics.record(context, "PAIRING_CREDENTIALS_SAVE_FAILED", "attempt=${attempt + 1};type=${e.javaClass.simpleName}")
+                if (attempt == 0) {
+                    try { KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(KEY_ALIAS) } }
+                    catch (_: Exception) { }
+                }
+            }
+        }
+        throw IllegalStateException("وصل طلب الربط للخادم لكن تعذر حفظ بياناته على الهاتف. أعد المحاولة بعد تحديث التطبيق.", lastError)
     }
     private fun readDeviceToken(context: Context): String {
         val p = prefs(context)
@@ -76,13 +99,17 @@ object PairingApi {
         } finally { connection.disconnect() }
     }
     suspend fun claim(context: Context, code: String): String {
+        KilluaDiagnostics.record(context, "PAIRING_CLAIM_STARTED")
         val result = post(JSONObject().put("action", "claim_code").put("code", code)
             .put("install_id", installId(context)).put("device_name", "${Build.MANUFACTURER} ${Build.MODEL}".take(80)))
+        KilluaDiagnostics.record(context, "PAIRING_SERVER_ACCEPTED")
         val token = result.optString("device_token")
         val deviceId = result.optString("device_id")
-        if (token.isBlank() || deviceId.isBlank()) error("استجابة الخادم غير مكتملة")
-        saveDeviceToken(context, token)
-        prefs(context).edit().putString("device_id", deviceId).apply()
+        if (token.isBlank() || deviceId.isBlank()) {
+            KilluaDiagnostics.record(context, "PAIRING_RESPONSE_INCOMPLETE")
+            error("استجابة الخادم غير مكتملة")
+        }
+        saveDeviceCredentials(context, token, deviceId)
         return "تم إرسال طلب الربط. افتح لوحة كيلوا ووافق على الجهاز."
     }
     private fun deviceCredentials(context: Context): Pair<String, String> {
