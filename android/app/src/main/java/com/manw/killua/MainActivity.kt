@@ -200,9 +200,6 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
     var deviceStatus by remember { mutableStateOf("unknown") }
     var broadcasting by remember { mutableStateOf(false) }
     var pendingProjectionIntent by remember { mutableStateOf<Intent?>(null) }
-    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        pendingProjectionIntent?.let { projectionLauncher.launch(it) }
-    }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val projectionData = result.data
         if (result.resultCode == Activity.RESULT_OK && projectionData != null) {
@@ -218,6 +215,9 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
             message = "لم تتم الموافقة على مشاركة الشاشة."
             messageIsError = true
         }
+    }
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        pendingProjectionIntent?.let { projectionLauncher.launch(it) }
     }
 
     LaunchedEffect(paired) {
@@ -390,7 +390,7 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                         Text("الخصوصية والأمان", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(Modifier.height(7.dp))
                         Text(
-                            "رمز الربط مؤقت ويُستخدم مرة واحدة. رمز الجهاز يُحفظ مشفرًا بمفتاح Android Keystore. لا توجد مشاركة شاشة أو كاميرا أو ميكروفون أو تحكم عن بُعد مفعّل في هذا الإصدار.",
+                            "رمز الربط مؤقت ويُستخدم مرة واحدة. رمز الجهاز يُحفظ مشفرًا بمفتاح Android Keystore. مشاركة الشاشة لا تبدأ إلا بموافقة Android الظاهرة، والتحكم باللمس يتطلب تفعيل إمكانية الوصول يدويًا.",
                             color = Muted, fontSize = 12.sp, lineHeight = 19.sp
                         )
                     }
