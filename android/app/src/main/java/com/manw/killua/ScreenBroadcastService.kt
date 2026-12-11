@@ -68,6 +68,7 @@ class ScreenBroadcastService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        KilluaDiagnostics.record(this, "BROADCAST_START_REQUESTED", "resultCode=$resultCode")
         if (!running) scope.launch { startCapture(resultCode, data) }
         return START_STICKY
     }
@@ -98,13 +99,16 @@ class ScreenBroadcastService : Service() {
             (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
             val width = (metrics.widthPixels / 2) * 2
             val height = (metrics.heightPixels / 2) * 2
+            KilluaDiagnostics.record(this, "CAPTURE_INITIALIZED", "width=$width height=$height")
             capturer!!.startCapture(width, height, 15)
+            KilluaDiagnostics.record(this, "CAPTURE_STARTED")
             videoTrack = factory!!.createVideoTrack("KILLUA_SCREEN_TRACK", videoSource).apply {
                 setEnabled(true)
             }
             running = true
             pollSessions()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            KilluaDiagnostics.record(this, "CAPTURE_START_FAILED", e.javaClass.simpleName + ": " + (e.message ?: "no message"))
             stopSelf()
         }
     }
@@ -121,7 +125,9 @@ class ScreenBroadcastService : Service() {
                         handleSignal(sessionId, signal)
                     }
                 }
-            } catch (_: Exception) { }
+            } catch (e: Exception) {
+                KilluaDiagnostics.record(this@ScreenBroadcastService, "SIGNAL_POLL_FAILED", e.javaClass.simpleName + ": " + (e.message ?: "no message"))
+            }
             delay(900)
         }
     }
@@ -136,6 +142,7 @@ class ScreenBroadcastService : Service() {
         val observer = object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState?) {}
             override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
+                KilluaDiagnostics.record(this@ScreenBroadcastService, "ICE_STATE", state?.name ?: "null")
                 if (state == PeerConnection.IceConnectionState.FAILED || state == PeerConnection.IceConnectionState.DISCONNECTED) {
                     scope.launch { PairingApi.endDeviceSession(this@ScreenBroadcastService, sessionId); closePeer(sessionId) }
                 }
@@ -188,6 +195,7 @@ class ScreenBroadcastService : Service() {
         val peer = peers[sessionId] ?: return
         when (signal.optString("type")) {
             "offer" -> {
+                KilluaDiagnostics.record(this, "REMOTE_OFFER_RECEIVED")
                 val sdp = signal.optString("sdp")
                 if (sdp.isBlank()) return
                 peer.setRemoteDescription(object : SdpObserver {
@@ -222,7 +230,7 @@ class ScreenBroadcastService : Service() {
                 if (peer.remoteDescription != null) peer.addIceCandidate(candidate)
                 else pendingCandidates.getOrPut(sessionId) { mutableListOf() }.add(candidate)
             }
-            "end" -> { closePeer(sessionId); stopSelf() }
+            "end" -> { KilluaDiagnostics.record(this, "REMOTE_SESSION_ENDED"); closePeer(sessionId); stopSelf() }
         }
     }
 
