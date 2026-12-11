@@ -44,6 +44,7 @@
      activeSession=created.session.id;
      const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
      activePeer=pc;
+     pc.addTransceiver("video",{direction:"recvonly"});
      activeControlChannel=pc.createDataChannel("killua-control");
      activeControlChannel.onopen=()=>{el("streamstatus").textContent="البث متصل. اضغط أو اسحب داخل صورة الشاشة للتحكم إذا فُعّلت خدمة إمكانية الوصول على الهاتف.";};
      activeControlChannel.onclose=()=>{el("streamstatus").textContent="قناة التحكم مغلقة؛ البث قد يظل متصلًا.";};
