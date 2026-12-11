@@ -181,6 +181,14 @@ private fun LockScreen(
 
 @Composable
 private fun DeviceClientScreen(onLock: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var paired by remember { mutableStateOf(PairingApi.isPaired(context)) }
+    var message by remember { mutableStateOf("") }
+    var messageIsError by remember { mutableStateOf(false) }
+
     BackHandler { onLock() }
     Scaffold(
         containerColor = Black,
@@ -198,44 +206,104 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
             }
         }
     ) { padding ->
-        Column(
+        LazyColumn(
             Modifier.fillMaxSize().padding(padding).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("هذا الهاتف", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-            Text("جهّز هاتفك للربط بلوحة التحكم على الموقع.", color = Muted, fontSize = 13.sp)
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("حالة الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("غير مرتبط", color = Red, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("سيظهر رمز ربط مؤقت هنا بعد تفعيل خادم الربط. لن نعرض رمزًا محليًا وهميًا لا يعمل.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(14.dp))
-                    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Red)) {
-                        Text("إنشاء رمز الربط — الخادم غير جاهز")
+            item {
+                Text("هذا الهاتف", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text("اربط الهاتف بلوحة التحكم باستخدام رمز مؤقت ينشئه مالك اللوحة.", color = Muted, fontSize = 13.sp)
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text("حالة الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (paired) "طلب الربط مُرسل — في انتظار موافقة المالك"
+                            else "غير مرتبط",
+                            color = if (paired) Color(0xFFFFC04D) else Red,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (paired) "تم حفظ بيانات الربط على هذا الهاتف بصورة مشفرة. يجب على مالك لوحة كيلوا الموافقة قبل اعتماد الجهاز."
+                            else "افتح لوحة كيلوا من جهاز المالك، وأنشئ رمز ربط صالحًا لمدة 5 دقائق، ثم أدخله هنا.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 19.sp
+                        )
+                        if (!paired) {
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedTextField(
+                                value = code,
+                                onValueChange = { value -> code = value.filter { it.isDigit() }.take(8); message = "" },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                label = { Text("رمز الربط المكوّن من 8 أرقام") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Red, focusedLabelColor = Red, cursorColor = Red
+                                )
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        message = ""
+                                        messageIsError = false
+                                        try {
+                                            message = PairingApi.claim(context, code)
+                                            paired = PairingApi.isPaired(context)
+                                            code = ""
+                                        } catch (e: Exception) {
+                                            message = e.message ?: "تعذر إكمال طلب الربط"
+                                            messageIsError = true
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = code.length == 8 && !busy,
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Red)
+                            ) {
+                                Text(if (busy) "جارٍ إرسال طلب الربط..." else "إرسال طلب الربط")
+                            }
+                        }
+                        if (message.isNotBlank()) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(message, color = if (messageIsError) Red else Color(0xFFFFC04D), fontSize = 12.sp, lineHeight = 18.sp)
+                        }
                     }
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("كلمة مرور هذا الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Spacer(Modifier.height(7.dp))
-                    Text("سيكون لكل هاتف كلمة مرور مستقلة يحددها صاحبه. لن تُرسل كلمة المرور إلى الموقع كنص مكشوف.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text("موافقة المالك مطلوبة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            "بعد إرسال الطلب، افتح لوحة كيلوا من جهاز المالك واضغط موافقة على الجهاز. إرسال الرمز وحده لا يمنح أي شخص صلاحية التحكم.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 19.sp
+                        )
+                    }
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("موافقة وصلاحيات", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Spacer(Modifier.height(7.dp))
-                    Text("قبل مشاركة الشاشة سيطلب أندرويد موافقة صاحب الهاتف، وسيظهر إشعار دائم أثناء الجلسة مع زر إيقاف واضح.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(7.dp))
-                    Text("لا توجد مراقبة أو مشاركة شاشة في الخلفية.", color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text("الخصوصية والأمان", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            "رمز الربط مؤقت ويُستخدم مرة واحدة. رمز الجهاز يُحفظ مشفرًا بمفتاح Android Keystore. لا توجد مشاركة شاشة أو كاميرا أو ميكروفون أو تحكم عن بُعد مفعّل في هذا الإصدار.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 19.sp
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Text("التطبيق مستقل عن الموقع — الربط الفعلي ينتظر نشر الخادم.", color = Muted, fontSize = 11.sp)
+            item {
+                Text("KILLUA • ربط الجهاز بموافقة صاحبه فقط", color = Muted, fontSize = 11.sp)
+            }
         }
     }
 }
