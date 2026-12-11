@@ -61,14 +61,19 @@ private fun KilluaApp() {
     var attempts by remember { mutableIntStateOf(0) }
     var lockedUntil by remember { mutableLongStateOf(0L) }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var skipNextStopLock by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                unlocked = false
-                password = ""
-                error = ""
+                if (skipNextStopLock) {
+                    skipNextStopLock = false
+                } else {
+                    unlocked = false
+                    password = ""
+                    error = ""
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -108,7 +113,10 @@ private fun KilluaApp() {
                     }
                 )
             } else {
-                DeviceClientScreen(onLock = { unlocked = false; password = "" })
+                DeviceClientScreen(
+                    onLock = { unlocked = false; password = "" },
+                    onOpenAccessibilitySettings = { skipNextStopLock = true }
+                )
             }
         }
     }
@@ -189,7 +197,10 @@ private fun LockScreen(
 }
 
 @Composable
-private fun DeviceClientScreen(onLock: () -> Unit) {
+private fun DeviceClientScreen(
+    onLock: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
@@ -345,7 +356,10 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                             Text("سيظهر مربع موافقة أندرويد وإشعار دائم أثناء مشاركة الشاشة.", color = Muted, fontSize = 11.sp)
                             Spacer(Modifier.height(8.dp))
                             OutlinedButton(
-                                onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                                onClick = {
+                                    onOpenAccessibilitySettings()
+                                    context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("إعداد إذن التحكم باللمس (اختياري)") }
                             Text("فعّل خدمة كيلوا يدويًا فقط إذا أردت إرسال اللمسات والسحب من لوحة المالك. يمكنك إيقافها من نفس الإعدادات.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
