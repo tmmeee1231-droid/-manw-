@@ -20,3 +20,20 @@ Health check: `GET /health`.
 
 ## Current scope
 Includes account registration/login, short-lived pairing codes, owner approval, explicit device-consent gate for sessions, session termination, device list, and authenticated heartbeat WebSocket. It does not remotely view screens, activate sensors, or run commands. Those require a separately reviewed Android client with a visible consent screen and persistent foreground notification.
+
+## Per-device password foundation
+
+The schema also creates `device_credentials`: one credential record per device,
+with a password hash, failed-attempt counter, optional lockout timestamp, and
+password-change timestamp. The foreign key removes the credential when its
+device is deleted.
+
+This is storage preparation only. Password setup and verification are not active
+until the Android client can establish the device's identity and the API adds
+consent-checked enrollment and rate-limited verification endpoints. Do not send
+plaintext passwords to the dashboard, put them in frontend files, or store them
+in browser storage.
+
+Important: this schema belongs to the standalone PostgreSQL backend configured
+with `DATABASE_URL`. It is not a migration for the separate Supabase schema
+currently in use. Do not paste it into Supabase SQL Editor as-is.
