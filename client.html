@@ -1,4 +1,25 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><link rel="icon" href="assets/kilo-hawk.svg" type="image/svg+xml"><link rel="manifest" href="site.webmanifest"><title>كيلوا | ربط الجهاز</title>
 <style>:root{color-scheme:dark;--red:#ff2638}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 0,#351015,transparent 42%),#080808;color:#f5f5f5;font-family:system-ui,Tahoma,Arial}.box{width:min(100%,480px);background:#121212;border:1px solid #332126;border-radius:18px;padding:26px;box-shadow:0 20px 70px #000}.logo{display:flex;align-items:center;gap:12px;color:var(--red);font-weight:900}.logo img{width:56px;height:56px;border-radius:12px}h1{margin:16px 0 6px;font-size:27px}h1 span{color:var(--red)}p{color:#aaa;line-height:1.8}.field{width:100%;padding:14px;background:#080808;border:1px solid #444;border-radius:10px;color:white;font-size:20px;letter-spacing:5px;text-align:center;margin:10px 0 14px}.btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--red);color:white;font-weight:800;font-size:15px}.status{margin-top:16px;padding:13px;background:#1a1012;border-right:3px solid var(--red);font-size:13px;line-height:1.8}a{color:#ff6673}</style></head>
-<body><main class="box"><div class="logo"><img src="assets/kilo-hawk.svg" alt="صقر كيلوا"><span>كيلوا 🦅</span></div><h1>ربط <span>الجهاز</span></h1><p>أدخل رمز الربط الذي يظهر في لوحة التحكم. هذه صفحة تجهيز للواجهة؛ الاتصال الفعلي غير متاح حتى يتم إعداد خادم آمن وتطبيق أندرويد.</p><label for="pair">رمز الربط التجريبي</label><input class="field" id="pair" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="btn" id="connect">طلب ربط تجريبي</button><div class="status" id="status">الحالة: غير مرتبط. لن تُمنح أي صلاحيات من خلال صفحة الويب.</div><p><a href="index.html">العودة إلى لوحة التحكم</a></p></main><script>document.getElementById('connect').addEventListener('click',()=>{const v=document.getElementById('pair').value.trim();document.getElementById('status').textContent=/^\\d{6}$/.test(v)?'تم استلام الرمز تجريبيًا فقط. لا يوجد خادم، لذلك لم يتم إنشاء اتصال أو مشاركة بيانات.':'أدخل رمزًا تجريبيًا من 6 أرقام.';});</script></body></html>
+<body><main class="box"><div class="logo"><img src="assets/kilo-hawk.svg" alt="صقر كيلوا"><span>كيلوا 🦅</span></div><h1>ربط <span>الجهاز</span></h1><p>أدخل رمز الربط المكوّن من 8 أرقام الذي أنشأته من لوحة المالك. بعد الطلب سيظهر الجهاز بانتظار موافقتك في لوحة التحكم.</p><label for="pair">رمز الربط</label><input class="field" id="pair" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••••"><button class="btn" id="connect">إرسال طلب الربط</button><div class="status" id="status">الحالة: غير مرتبط.</div><p><a href="index.html">العودة إلى لوحة التحكم</a></p></main>
+<script>
+(() => {
+ const URL="https://jxfddexgywjnivghndpj.supabase.co";
+ const KEY="sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR";
+ const status=document.getElementById("status"), input=document.getElementById("pair"), btn=document.getElementById("connect");
+ let installId=localStorage.getItem("killua_install_id");
+ if(!installId){installId=crypto.randomUUID().replaceAll("-","");localStorage.setItem("killua_install_id",installId);}
+ btn.addEventListener("click",async()=>{
+  const code=input.value.trim(); if(!/^\d{8}$/.test(code)){status.textContent="أدخل رمزًا صحيحًا من 8 أرقام.";return;}
+  btn.disabled=true; status.textContent="جاري إرسال طلب الربط...";
+  try{
+   const res=await fetch(URL+"/functions/v1/device-pairing",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify({action:"claim_code",code,device_name:"جهاز متصفح كيلوا",install_id:installId})});
+   const data=await res.json(); if(!res.ok) throw new Error(data.error||"فشل الربط");
+   localStorage.setItem("killua_device_id",data.device_id);
+   localStorage.setItem("killua_device_token",data.device_token);
+   status.textContent="تم إرسال الطلب بنجاح. الجهاز الآن بانتظار موافقة المالك. احتفظ ببيانات الجهاز في هذا المتصفح.";
+  }catch(e){status.textContent=e.message||"تعذر الاتصال بالخادم. تأكد من نشر وظيفة الربط."; }
+  finally{btn.disabled=false;}
+ });
+})();
+</script></body></html>
