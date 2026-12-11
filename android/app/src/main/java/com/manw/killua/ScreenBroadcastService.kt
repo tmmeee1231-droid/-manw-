@@ -151,7 +151,30 @@ class ScreenBroadcastService : Service() {
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) {}
             override fun onAddStream(stream: org.webrtc.MediaStream?) {}
             override fun onRemoveStream(stream: org.webrtc.MediaStream?) {}
-            override fun onDataChannel(channel: org.webrtc.DataChannel?) {}
+            override fun onDataChannel(channel: org.webrtc.DataChannel?) {
+                channel ?: return
+                channel.registerObserver(object : org.webrtc.DataChannel.Observer {
+                    override fun onBufferedAmountChange(previousAmount: Long) {}
+                    override fun onStateChange() {}
+                    override fun onMessage(buffer: org.webrtc.DataChannel.Buffer) {
+                        if (buffer.binary) return
+                        try {
+                            val bytes = ByteArray(buffer.data.remaining())
+                            buffer.data.get(bytes)
+                            val command = JSONObject(String(bytes, Charsets.UTF_8))
+                            if (command.optString("type") == "gesture") {
+                                KilluaAccessibilityService.instance?.dispatchRemoteGesture(
+                                    command.optDouble("x1", 0.5).toFloat(),
+                                    command.optDouble("y1", 0.5).toFloat(),
+                                    command.optDouble("x2", 0.5).toFloat(),
+                                    command.optDouble("y2", 0.5).toFloat(),
+                                    command.optLong("duration", 120L)
+                                )
+                            }
+                        } catch (_: Exception) { }
+                    }
+                })
+            }
             override fun onRenegotiationNeeded() {}
             override fun onAddTrack(receiver: org.webrtc.RtpReceiver?, streams: Array<out org.webrtc.MediaStream>?) {}
         }
