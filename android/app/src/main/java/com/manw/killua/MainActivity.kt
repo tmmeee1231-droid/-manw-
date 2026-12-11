@@ -1,19 +1,19 @@
 package com.manw.killua
 
 import android.os.Bundle
-import android.view.ViewGroup
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -21,13 +21,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,7 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 private val Black = Color(0xFF080808)
 private val Panel = Color(0xFF151515)
 private val Red = Color(0xFFFF2638)
-private const val DASHBOARD_URL = "https://tmmeee1231-droid.github.io/-manw-/"
+private val Muted = Color(0xFFAAAAAA)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +51,7 @@ private fun KilluaApp() {
     var error by remember { mutableStateOf("") }
     var attempts by remember { mutableIntStateOf(0) }
     var lockedUntil by remember { mutableLongStateOf(0L) }
+    var selectedTab by remember { mutableIntStateOf(0) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -67,10 +67,8 @@ private fun KilluaApp() {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Red, background = Black, surface = Panel)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Black) {
-            if (unlocked) {
-                DashboardScreen(onLock = { unlocked = false; password = "" })
-            } else {
+        Surface(Modifier.fillMaxSize(), color = Black) {
+            if (!unlocked) {
                 LockScreen(
                     password = password,
                     onPasswordChange = { password = it; error = "" },
@@ -82,7 +80,7 @@ private fun KilluaApp() {
                         if (System.currentTimeMillis() < lockedUntil) {
                             error = "تم إيقاف المحاولات مؤقتًا. انتظر نصف دقيقة."
                         } else if (expected.isBlank()) {
-                            error = "إعداد كلمة المرور غير مكتمل. يلزم ضبط KILLUA_APP_PASSWORD قبل البناء."
+                            error = "إعداد كلمة المرور غير مكتمل. اضبط KILLUA_APP_PASSWORD قبل البناء."
                         } else if (constantTimeEquals(password, expected)) {
                             unlocked = true
                             password = ""
@@ -99,6 +97,12 @@ private fun KilluaApp() {
                             }
                         }
                     }
+                )
+            } else {
+                NativeDashboard(
+                    selectedTab = selectedTab,
+                    onTabChange = { selectedTab = it },
+                    onLock = { unlocked = false; password = "" }
                 )
             }
         }
@@ -175,33 +179,142 @@ private fun LockScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("بوابة دخول التطبيق — لا تبدأ أي جلسة اتصال تلقائيًا", color = Color.Gray, fontSize = 11.sp)
+        Text("قفل دخول التطبيق فقط", color = Color.Gray, fontSize = 11.sp)
     }
 }
 
 @Composable
-private fun DashboardScreen(onLock: () -> Unit) {
+private fun NativeDashboard(
+    selectedTab: Int,
+    onTabChange: (Int) -> Unit,
+    onLock: () -> Unit
+) {
     BackHandler { onLock() }
-    Column(Modifier.fillMaxSize().background(Black)) {
-        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("كيلوا 🦅", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-            TextButton(onClick = onLock) { Text("قفل التطبيق", color = Red) }
-        }
-        AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
-            WebView(context).apply {
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                settings.javaScriptEnabled = false
-                settings.domStorageEnabled = false
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
-                        !url.startsWith("https://tmmeee1231-droid.github.io/")
+    Scaffold(
+        containerColor = Black,
+        topBar = {
+            Row(
+                Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("كيلوا 🦅", color = Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    Text("مركز إدارة الأجهزة", color = Muted, fontSize = 11.sp)
                 }
-                webChromeClient = WebChromeClient()
-                loadUrl(DASHBOARD_URL)
+                TextButton(onClick = onLock) { Text("قفل", color = Red) }
             }
-        })
+        },
+        bottomBar = {
+            NavigationBar(containerColor = Panel, contentColor = Color.White) {
+                NavigationBarItem(
+                    selected = selectedTab == 0, onClick = { onTabChange(0) },
+                    icon = { Icon(Icons.Default.Devices, contentDescription = null) },
+                    label = { Text("الأجهزة") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1, onClick = { onTabChange(1) },
+                    icon = { Icon(Icons.Default.Link, contentDescription = null) },
+                    label = { Text("ربط جهاز") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2, onClick = { onTabChange(2) },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                    label = { Text("الإعدادات") }
+                )
+            }
+        }
+    ) { padding ->
+        when (selectedTab) {
+            0 -> DevicesPage(Modifier.padding(padding))
+            1 -> PairingPage(Modifier.padding(padding))
+            else -> SettingsPage(Modifier.padding(padding))
+        }
+    }
+}
+
+@Composable
+private fun DevicesPage(modifier: Modifier = Modifier) {
+    LazyColumn(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("لوحة كيلوا", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text("إدارة الأجهزة التي وافق أصحابها على الربط.", color = Muted, fontSize = 13.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Devices, contentDescription = null, tint = Red)
+                        Spacer(Modifier.width(10.dp))
+                        Text("الأجهزة المرتبطة", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Text("لا توجد أجهزة مرتبطة حتى الآن", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("بعد إعداد خادم الربط وموافقة صاحب الجهاز، ستظهر الأجهزة وحالة اتصالها هنا.", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            StatusCard(
+                title = "خدمة الاتصال",
+                detail = "لم يتم نشر خادم الربط بعد. لا يوجد اتصال عن بُعد نشط.",
+                status = "بانتظار إعداد الخادم"
+            )
+        }
+        item {
+            Text("الخصوصية", color = Red, fontWeight = FontWeight.Bold)
+            Text("لا تبدأ مشاركة الشاشة أو التحكم إلا بعد موافقة ظاهرة على الهاتف، مع إشعار مستمر وزر لإيقاف الجلسة.", color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun PairingPage(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("ربط جهاز جديد", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("الربط يتم برمز مؤقت، ثم يوافق صاحب الجهاز من هاتفه قبل إضافته إلى قائمتك.", color = Muted, fontSize = 13.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Link, contentDescription = null, tint = Red, modifier = Modifier.size(38.dp))
+                Spacer(Modifier.height(10.dp))
+                Text("إنشاء رمز ربط", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("إنشاء الرمز غير متاح حاليًا لأن خادم الربط لم يُنشر بعد. لن نعرض رمزًا وهميًا لا يعمل.", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(14.dp))
+                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Red)) {
+                    Text("الخادم غير جاهز")
+                }
+            }
+        }
+        StatusCard(
+            title = "خطوات الربط",
+            detail = "١) إنشاء رمز من الخادم. ٢) إدخاله في التطبيق الموجود على الجهاز الآخر. ٣) موافقة صاحبه. ٤) ضبط كلمة مرور مستقلة لهذا الجهاز."
+        )
+    }
+}
+
+@Composable
+private fun SettingsPage(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("الإعدادات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        StatusCard(title = "حماية التطبيق", detail = "يطلب التطبيق كلمة المرور عند كل تشغيل وعند الرجوع إليه من الخلفية.")
+        StatusCard(title = "حماية الأجهزة", detail = "لكل جهاز كلمة مرور مستقلة. لا تُعرض كلمات المرور في لوحة الموقع ولا تُخزّن كنص صريح.")
+        StatusCard(title = "الجلسات", detail = "مشاركة الشاشة والتحكم تتطلب موافقة صريحة من الجهاز المستهدف، وإشعارًا ظاهرًا، وإمكانية الإيقاف.")
+    }
+}
+
+@Composable
+private fun StatusCard(title: String, detail: String, status: String? = null) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (status != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(status, color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(7.dp))
+            Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+        }
     }
 }
