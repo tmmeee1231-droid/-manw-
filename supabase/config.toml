@@ -1,2 +1,5 @@
 [functions.device-credentials]
 verify_jwt = false
+
+[functions.device-pairing]
+verify_jwt = false
