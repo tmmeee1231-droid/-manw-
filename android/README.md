@@ -1,28 +1,25 @@
 # KILLUA Android app
 
-This is the native Android wrapper for the KILLUA dashboard. It displays a
-black/red launch lock and asks for the app password every time the app starts
-or returns from the background. After unlock it opens the KILLUA GitHub Pages
-dashboard in a WebView.
+Native Android application for KILLUA. The app-entry password is read from
+the private GitHub Actions secret `KILLUA_APP_PASSWORD`; do not commit it.
+
+## Current implementation
+- Native black/red Compose interface (no website WebView).
+- App lock on launch and whenever the app returns from the background.
+- Native tabs for devices, pairing, and settings.
+- Honest unavailable state until the pairing/signaling backend is deployed.
+- No hidden monitoring, camera/microphone capture, or automatic remote session.
+
+## Remote access roadmap
+A working remote-control system still needs:
+1. A deployed authenticated pairing API and per-device credential enrollment.
+2. A device-side Android service with explicit pairing approval.
+3. Android MediaProjection consent and a persistent foreground notification for screen sharing.
+4. A WebRTC signaling/media path and an explicitly enabled accessibility-based input channel.
+5. A visible stop control on the target device and session revocation from the dashboard.
+
+The current UI does not claim that remote viewing or input control is already working.
 
 ## Build
-
-The password is deliberately not committed to this public repository. Set the
-environment variable `KILLUA_APP_PASSWORD` before building. For the requested
-build, set it to the agreed value in a private local shell or as a GitHub
-Actions repository secret named `KILLUA_APP_PASSWORD`.
-
-The password is embedded in the APK at build time and can be extracted by a
-determined person. This is a simple app-entry screen, not strong device
-security. Do not reuse it for accounts, banking, or sensitive information.
-
-The current app is only a password-gated dashboard wrapper. It does not
-silently monitor devices, access camera/microphone, or start remote sessions.
-Any future device connection must require explicit on-device consent and a
-visible way to stop the session.
-
-## GitHub Actions
-
-Pushing changes under `android/` starts the `Build KILLUA Android APK`
-workflow. The installable APK is uploaded as the `KILLUA-debug-apk` artifact
-when the repository secret `KILLUA_APP_PASSWORD` is configured.
+The password is not committed. GitHub Actions reads it from the repository
+secret named `KILLUA_APP_PASSWORD`.
