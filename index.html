@@ -12,12 +12,36 @@
 <body><main class="wrap">
 <header class="top"><div class="brand"><img src="assets/kilo-hawk.svg" alt="شعار الصقر"><span>كيلوا <b>🦅</b></span></div><div class="tag">KILLUA • CONTROL</div></header>
 <section class="hero"><div class="eyebrow">🦅 مركز القيادة / 001</div><h1>كيلوا<br><span style="color:var(--red)">تحكّم بموافقة واضحة.</span></h1><p>لوحة إدارة الأجهزة المرتبطة بحسابك. الربط الفعلي يحتاج تطبيق أندرويد على الجهاز الآخر وخادم اتصال آمن.</p></section>
+<section class="card" style="margin-bottom:16px">
+<h2>حساب كيلوا</h2>
+<p class="muted">سجّل الدخول أو أنشئ حسابًا لحفظ لوحة أجهزتك. استخدم بريدك الإلكتروني وكلمة مرور قوية.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+<label>البريد الإلكتروني<input id="email" type="email" autocomplete="email" required placeholder="name@example.com" style="display:block;width:100%;margin-top:7px;padding:12px;background:#080808;border:1px solid #444;border-radius:9px;color:white"></label>
+<label>كلمة المرور<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل" style="display:block;width:100%;margin-top:7px;padding:12px;background:#080808;border:1px solid #444;border-radius:9px;color:white"></label>
+</div>
+<div class="actions">
+<button class="btn" id="signup" type="button">إنشاء حساب</button>
+<button class="btn secondary" id="signin" type="button">تسجيل الدخول</button>
+<button class="btn secondary" id="signout" type="button" hidden>تسجيل الخروج</button>
+</div>
+<p class="muted" id="authstatus" role="status">الحالة: لم يتم تسجيل الدخول.</p>
+</section>
 <section class="grid">
 <article class="card"><h2>حالة النظام</h2><div class="status"><span class="dot"></span> الواجهة جاهزة — لا يوجد خادم اتصال بعد</div><p class="muted">لن يتم تنفيذ أوامر على أي جهاز من هذه الصفحة وحدها.</p></article>
-<article class="card"><h2>ربط جهاز جديد</h2><p class="muted">افتح صفحة العميل على الجهاز الذي تملكه أو لديك إذن صريح لإدارته.</p><div class="code">------</div><div class="actions"><a class="btn" href="client.html">فتح صفحة الجهاز</a><button class="btn secondary" id="pair" type="button">إنشاء رمز تجريبي</button></div><p class="muted" id="pairnote">الرمز التجريبي للعرض فقط ولا يربط جهازًا فعليًا.</p></article>
+<article class="card"><h2>ربط جهاز جديد</h2><p class="muted">افتح صفحة العميل على الجهاز الذي تملكه أو لديك إذن صريح لإدارته.</p><div class="code">------</div><div class="actions"><a class="btn" href="client.html">فتح صفحة الجهاز</a><button class="btn secondary" id="pair" type="button" disabled>إنشاء رمز الربط — قيد التجهيز</button></div><p class="muted" id="pairnote">إنشاء الرموز سيتاح بعد تجهيز وظيفة آمنة على الخادم.</p></article>
 <article class="card"><h2>إجراءات الإدارة</h2><p class="muted">ستظهر هنا الأجهزة المتصلة وحالة الجلسة بعد إعداد الخادم وتطبيق أندرويد.</p><div class="actions"><button class="btn secondary" disabled>عرض الشاشة — غير متاح</button><button class="btn secondary" disabled>إدارة الجهاز — غير متاح</button></div></article>
 </section>
 <div class="notice">تنبيه أمان: يجب أن يظهر على الجهاز العميل إشعار واضح أثناء جلسة الاتصال، مع إمكانية إنهائها من الجهاز نفسه. لا يدعم المشروع إخفاء التطبيق أو تشغيل الكاميرا/الميكروفون دون علم المستخدم.</div>
 <footer>كيلوا 🦅 · رمز الهوية A · MANW</footer></main>
-<script>document.getElementById('pair').addEventListener('click',()=>{const n=String(Math.floor(100000+Math.random()*900000));document.querySelector('.code').textContent=n;document.getElementById('pairnote').textContent='رمز تجريبي مؤقت للواجهة فقط — غير صالح للاتصال الحقيقي.';});</script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase = createClient('https://jxfddexgywjnivghndpj.supabase.co','sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR');
+const email=document.getElementById('email'), password=document.getElementById('password');
+const status=document.getElementById('authstatus'), signout=document.getElementById('signout');
+async function refresh(){const {data:{session}}=await supabase.auth.getSession();if(session){status.textContent='تم تسجيل الدخول: '+(session.user.email||'حسابك');signout.hidden=false;}else{status.textContent='الحالة: لم يتم تسجيل الدخول.';signout.hidden=true;}}
+document.getElementById('signup').addEventListener('click',async()=>{if(!email.value.trim()||password.value.length<8){status.textContent='أدخل بريدًا إلكترونيًا وكلمة مرور من 8 أحرف على الأقل.';return;}status.textContent='جارٍ إنشاء الحساب…';const {data,error}=await supabase.auth.signUp({email:email.value.trim(),password:password.value});status.textContent=error?'تعذر إنشاء الحساب: '+error.message:(data.session?'تم إنشاء الحساب وتسجيل الدخول.':'تم إرسال رسالة تأكيد إلى بريدك الإلكتروني إذا كان تأكيد البريد مفعّلًا.');await refresh();});
+document.getElementById('signin').addEventListener('click',async()=>{if(!email.value.trim()||!password.value){status.textContent='أدخل البريد الإلكتروني وكلمة المرور.';return;}status.textContent='جارٍ تسجيل الدخول…';const {error}=await supabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});status.textContent=error?'تعذر تسجيل الدخول: '+error.message:'تم تسجيل الدخول بنجاح.';await refresh();});
+signout.addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();status.textContent=error?'تعذر تسجيل الخروج: '+error.message:'تم تسجيل الخروج.';await refresh();});
+supabase.auth.onAuthStateChange(()=>refresh());refresh();
+</script>
 </body></html>
