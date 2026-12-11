@@ -34,12 +34,13 @@ Only `claim_code` is public because the target device has not signed in yet.
 The service-role key stays inside Supabase Edge Function secrets and must
 never be placed in GitHub Pages, browser JavaScript, or the Android APK.
 
-**Important:** enable Supabase Auth for the owner dashboard before using
-`create_code`, `list_devices`, `approve_device`, or `revoke_device`.
-The current static dashboard does not yet provide that sign-in flow. Add
-rate-limiting / abuse protection at the edge before exposing public pairing
-to untrusted traffic. Pairing alone does not start screen sharing or remote
-control.
+**Important:** enable **Anonymous Sign-Ins** in Supabase Auth settings. The
+static dashboard creates a Supabase anonymous owner session automatically;
+that session is tied to this browser profile, so clearing site data or changing
+browser can lose access to that owner's devices. Add rate-limiting / abuse
+protection at the edge before exposing public pairing to untrusted traffic.
+The `client.html` page is only a browser-based pairing smoke test, not the
+Android app. Pairing alone does not start screen sharing or remote control.
 
 ## Per-device password storage (legacy preparation)
 
@@ -64,8 +65,9 @@ standalone PostgreSQL backend.
 
 ## Current implementation status
 
-The pairing migration and Edge Function have been committed to GitHub, but
-have **not** been run/deployed against the live Supabase project or tested
-end-to-end. The Android app and static website are not yet connected to this
-pairing API. Screen streaming and touch control remain unimplemented and
-disabled until visible on-device consent and a persistent stop control exist.
+The pairing migration, Edge Function, and initial dashboard/browser test
+integration have been committed to GitHub, but the migration has **not** been
+run and the function has **not** been deployed against the live Supabase project.
+The Android app is not yet connected to this pairing API. Screen streaming and
+touch control remain unimplemented and disabled until visible on-device
+consent and a persistent stop control exist.
