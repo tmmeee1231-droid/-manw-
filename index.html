@@ -14,16 +14,89 @@
 <section class="hero"><div class="eyebrow">🦅 مركز القيادة / 001</div><h1>كيلوا<br><span style="color:var(--red)">تحكّم بموافقة واضحة.</span></h1><p>لوحة إدارة الأجهزة المرتبطة بحسابك. الربط الفعلي يحتاج تطبيق أندرويد على الجهاز الآخر وخادم اتصال آمن.</p></section>
 <section class="card" style="margin-bottom:16px">
 <h2>الدخول إلى كيلوا</h2>
-<p class="muted">الموقع متاح للفتح مباشرةً دون حساب بريد إلكتروني. حماية كل جهاز ستكون بكلمة مرور مستقلة يحددها صاحب الجهاز داخل تطبيق كيلوا عند إعداده.</p>
-<div class="status"><span class="dot"></span> الموقع مفتوح — حماية كلمات مرور الأجهزة قيد التجهيز</div>
+<p class="muted">سيتم إنشاء جلسة مالك مجهولة عبر Supabase Auth لحفظ ملكية أجهزتك في هذا المتصفح، دون تسجيل بريد إلكتروني. لا تمسح بيانات المتصفح حتى لا تفقد جلسة المالك.</p>
+<div class="status"><span class="dot"></span> جاري تهيئة جلسة المالك...</div>
 <p class="muted">لن تُحفظ كلمات مرور الأجهزة في صفحة الموقع أو في ملفات GitHub. سيتم تخزين تحقق آمن لكل كلمة مرور على الجهاز/الخادم بعد تجهيز تطبيق أندرويد.</p>
 </section>
 <section class="grid">
-<article class="card"><h2>حالة النظام</h2><div class="status"><span class="dot"></span> الواجهة جاهزة — لا يوجد خادم اتصال بعد</div><p class="muted">لن يتم تنفيذ أوامر على أي جهاز من هذه الصفحة وحدها.</p></article>
-<article class="card"><h2>ربط جهاز جديد</h2><p class="muted">افتح صفحة العميل على الجهاز الذي تملكه أو لديك إذن صريح لإدارته.</p><div class="code">------</div><div class="actions"><a class="btn" href="client.html">فتح صفحة الجهاز</a><button class="btn secondary" id="pair" type="button" disabled>إنشاء رمز الربط — قيد التجهيز</button></div><p class="muted" id="pairnote">إنشاء الرموز سيتاح بعد تجهيز وظيفة آمنة على الخادم.</p></article>
-<article class="card"><h2>إجراءات الإدارة</h2><p class="muted">ستظهر هنا الأجهزة المتصلة وحالة الجلسة بعد إعداد الخادم وتطبيق أندرويد.</p><div class="actions"><button class="btn secondary" disabled>عرض الشاشة — غير متاح</button><button class="btn secondary" disabled>إدارة الجهاز — غير متاح</button></div></article>
+<article class="card"><h2>حالة النظام</h2><div class="status"><span class="dot"></span> واجهة الربط جاهزة — بانتظار نشر الخادم</div><p class="muted">الربط وإدارة حالة الأجهزة فقط متاحان في هذه المرحلة.</p></article>
+<article class="card"><h2>ربط جهاز جديد</h2><p class="muted">افتح صفحة العميل على الجهاز الذي تملكه أو لديك إذن صريح لإدارته.</p><div class="code" id="paircode">--------</div><div class="actions"><a class="btn" href="client.html">فتح صفحة الجهاز</a><button class="btn" id="pair" type="button">إنشاء رمز ربط</button></div><p class="muted" id="pairnote">الرمز صالح لمدة 5 دقائق ويُستخدم مرة واحدة.</p></article>
+<article class="card"><h2>إجراءات الإدارة</h2><p class="muted">اعتماد الأجهزة أو إلغاء ربطها. عرض الشاشة والتحكم غير متاحين حتى تنفيذ موافقة Android واختبارها.</p><div class="actions"><button class="btn secondary" id="refresh" type="button">تحديث الأجهزة</button></div></article>
 </section>
-<div class="notice">تنبيه أمان: يجب أن يظهر على الجهاز العميل إشعار واضح أثناء جلسة الاتصال، مع إمكانية إنهائها من الجهاز نفسه. لا يدعم المشروع إخفاء التطبيق أو تشغيل الكاميرا/الميكروفون دون علم المستخدم.</div>
+<section class="card" style="margin-top:16px"><h2>أجهزتي</h2><p class="muted" id="authstatus">جاري الاتصال الآمن...</p><div id="devices" class="grid"></div></section><div class="notice">تنبيه أمان: يجب أن يظهر على الجهاز العميل إشعار واضح أثناء جلسة الاتصال، مع إمكانية إنهائها من الجهاز نفسه. لا يدعم المشروع إخفاء التطبيق أو تشغيل الكاميرا/الميكروفون دون علم المستخدم.</div>
 <footer>كيلوا 🦅 · رمز الهوية A · MANW</footer></main>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const URL = "https://jxfddexgywjnivghndpj.supabase.co";
+  const KEY = "sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR";
+  const status = document.getElementById("authstatus");
+  const pairNote = document.getElementById("pairnote");
+  const pairCode = document.getElementById("paircode");
+  const devicesBox = document.getElementById("devices");
+  const client = window.supabase.createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  let accessToken = "";
+  async function api(action, extra = {}) {
+    const response = await fetch(URL + "/functions/v1/device-pairing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": KEY, ...(accessToken ? { "Authorization": "Bearer " + accessToken } : {}) },
+      body: JSON.stringify({ action, ...extra })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "تعذر تنفيذ الطلب");
+    return data;
+  }
+  function deviceCard(device) {
+    const card = document.createElement("article"); card.className = "card";
+    const title = document.createElement("h2"); title.textContent = device.device_name || "جهاز كيلوا";
+    const state = document.createElement("p"); state.className = "muted";
+    state.textContent = device.status === "approved" ? "معتمد" : device.status === "pending" ? "بانتظار الموافقة" : "ملغي";
+    card.append(title, state);
+    if (device.status !== "revoked") {
+      const btn = document.createElement("button"); btn.className = "btn " + (device.status === "approved" ? "secondary" : "");
+      btn.textContent = device.status === "approved" ? "إلغاء الربط" : "اعتماد الجهاز";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try { await api(device.status === "approved" ? "revoke_device" : "approve_device", { device_id: device.id }); await loadDevices(); }
+        catch (e) { status.textContent = e.message; btn.disabled = false; }
+      });
+      card.append(btn);
+    }
+    devicesBox.append(card);
+  }
+  async function loadDevices() {
+    const result = await api("list_devices");
+    devicesBox.replaceChildren();
+    if (!result.devices.length) { const p=document.createElement("p"); p.className="muted"; p.textContent="لا توجد أجهزة مرتبطة حتى الآن."; devicesBox.append(p); }
+    result.devices.forEach(deviceCard);
+  }
+  async function start() {
+    try {
+      let { data: { session } } = await client.auth.getSession();
+      if (!session) {
+        const result = await client.auth.signInAnonymously();
+        if (result.error) throw result.error;
+        session = result.data.session;
+      }
+      accessToken = session.access_token;
+      status.textContent = "تم إنشاء جلسة مالك لهذا المتصفح.";
+      await loadDevices();
+    } catch (e) {
+      status.textContent = "تعذر إنشاء جلسة المالك. فعّل Anonymous Sign-ins في Supabase Auth ثم أعد تحميل الصفحة. " + (e.message || "");
+      document.getElementById("pair").disabled = true;
+    }
+  }
+  document.getElementById("pair").addEventListener("click", async () => {
+    const btn = document.getElementById("pair"); btn.disabled = true;
+    try {
+      const result = await api("create_code");
+      pairCode.textContent = result.code;
+      pairNote.textContent = "الرمز صالح لمدة 5 دقائق فقط. لا تشاركه إلا مع الجهاز الذي تريد ربطه.";
+    } catch (e) { pairNote.textContent = e.message; }
+    finally { btn.disabled = false; }
+  });
+  document.getElementById("refresh").addEventListener("click", () => loadDevices().catch(e => status.textContent = e.message));
+  start();
+})();
+</script>
 </body></html>
