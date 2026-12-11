@@ -78,8 +78,6 @@ class ScreenBroadcastService : Service() {
 
     private suspend fun startCapture(resultCode: Int, data: Intent) {
         try {
-            val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            projection = manager.getMediaProjection(resultCode, data)
             PeerConnectionFactory.initialize(
                 PeerConnectionFactory.InitializationOptions.builder(this).createInitializationOptions()
             )
@@ -221,7 +219,7 @@ class ScreenBroadcastService : Service() {
                 if (peer.remoteDescription != null) peer.addIceCandidate(candidate)
                 else pendingCandidates.getOrPut(sessionId) { mutableListOf() }.add(candidate)
             }
-            "end" -> closePeer(sessionId)
+            "end" -> { closePeer(sessionId); stopSelf() }
         }
     }
 
