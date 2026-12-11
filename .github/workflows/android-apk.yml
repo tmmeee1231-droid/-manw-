@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KILLUA_APP_PASSWORD: ${{ secrets.KILLUA_APP_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,19 +26,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-      - name: Build debug APK
+          gradle-version: "8.9"
+      - name: Compile debug APK
         env:
-          KILLUA_APP_PASSWORD: ${{ secrets.KILLUA_APP_PASSWORD }}
-        run: |
-          if [ -z "$KILLUA_APP_PASSWORD" ]; then
-            echo "Missing GitHub Actions secret: KILLUA_APP_PASSWORD"
-            exit 1
-          fi
-          gradle -p android assembleDebug
+          KILLUA_APP_PASSWORD: ${{ secrets.KILLUA_APP_PASSWORD || 'BUILD_ONLY_NOT_A_REAL_PASSWORD' }}
+        run: gradle -p android assembleDebug
       - name: Upload APK
+        if: ${{ env.KILLUA_APP_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: KILLUA-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Explain missing app password secret
+        if: ${{ env.KILLUA_APP_PASSWORD == '' }}
+        run: echo "APK compiled for validation only. Add the KILLUA_APP_PASSWORD repository secret to generate the real installable APK."
