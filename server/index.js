@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pg from 'pg';
 import { createHash, randomInt } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { WebSocketServer } from 'ws';
 
 const { Pool } = pg;
@@ -34,6 +35,8 @@ app.post('/api/devices/:id/approve',auth,async(req,res)=>{ const q=await pool.qu
 // Session creation is intentionally withheld until the Android client can provide verifiable on-device consent.
 app.post('/api/sessions/:id/end',auth,async(req,res)=>{ const q=await pool.query('UPDATE sessions SET ended_at=now() WHERE id=$1 AND owner_id=$2 AND ended_at IS NULL RETURNING id',[req.params.id,req.user.id]); if(!q.rowCount) return res.status(404).json({error:'Active session not found'}); res.json({ended:true}); });
 app.get('/api/sessions',auth,async(req,res)=>{ const q=await pool.query('SELECT s.id,s.device_id,d.label,s.started_at,s.ended_at FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.owner_id=$1 ORDER BY s.started_at DESC LIMIT 50',[req.user.id]); res.json({sessions:q.rows}); });
+const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+await pool.query(schema);
 const server=app.listen(process.env.PORT||8080,()=>console.log('KILLUA API listening'));
 const wss=new WebSocketServer({server,path:'/signal'});
 wss.on('connection',(ws,req)=>{ let claims; try { const u=new URL(req.url,'http://localhost'); claims=jwt.verify(u.searchParams.get('token')||'',JWT_SECRET,{issuer:'killua-api'}); } catch { ws.close(1008,'Unauthorized'); return; }
