@@ -33,10 +33,10 @@ class KilluaAccessibilityService : AccessibilityService() {
             val stroke = GestureDescription.StrokeDescription(path, 0, durationMs.coerceIn(60L, 1500L))
             val gesture = GestureDescription.Builder().addStroke(stroke).build()
             dispatchGesture(gesture, null, null)
-        } catch (_: RuntimeException) {
-            // Android may reject a gesture while accessibility is changing state.
         } catch (_: SecurityException) {
             // The user may revoke accessibility while a gesture is in flight.
+        } catch (_: RuntimeException) {
+            // Android may reject a gesture while accessibility is changing state.
         }
     }
 
