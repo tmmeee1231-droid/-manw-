@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080808"><title>كيلوا | لوحة التحكم</title><link rel="icon" href="assets/kilo-hawk.svg">
 <style>
-:root{color-scheme:dark;--r:#ff2638;--bg:#080808;--p:#151515;--m:#aaa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#351015,transparent 36%),var(--bg);color:#f5f5f5;font-family:system-ui,Tahoma,Arial;min-height:100vh}.wrap{max-width:1050px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #392027;padding:10px 0 18px;gap:12px}.brand{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:900}.brand img{width:54px;height:54px;border-radius:13px}.brand b,h1 span{color:var(--r)}.tag{border:1px solid #51212a;color:#f3aab1;border-radius:30px;padding:7px 12px;font-size:12px}h1{font-size:clamp(30px,6vw,52px);margin:24px 0 8px}p{line-height:1.8}.muted{color:var(--m);font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin:16px 0}.card{background:linear-gradient(145deg,#171717,#0e0e0e);border:1px solid #2c2c2c;border-radius:16px;padding:19px}.card h2{font-size:18px;margin:0 0 10px}.btn{border:0;border-radius:10px;padding:12px 15px;background:var(--r);color:white;font-weight:800;cursor:pointer}.btn.secondary{background:#262626;border:1px solid #444}.btn:disabled{opacity:.45}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.code{font:800 29px ui-monospace,monospace;letter-spacing:6px;color:var(--r);background:#080808;padding:14px;border-radius:10px;text-align:center;margin:14px 0}.notice,.status{padding:12px;background:#1a1012;border-right:3px solid var(--r);border-radius:8px;font-size:13px;line-height:1.9}.status{background:#101010;border:1px solid #292929;color:#ddd}.device{border:1px solid #303030;border-radius:12px;padding:15px;background:#0d0d0d}.device h3{margin:0 0 7px;font-size:16px}.device .state{font-size:13px;color:#efb6bd;margin:6px 0 12px}.viewer{background:#050505;border:1px solid #3b2025;border-radius:12px;overflow:hidden;min-height:180px;display:grid;place-items:center}.viewer video{width:100%;max-height:65vh;object-fit:contain;background:#000}.viewer .empty{padding:30px;text-align:center;color:#999}footer{text-align:center;color:#666;padding:24px;font-size:12px}
+:root{color-scheme:dark;--r:#ff2638;--bg:#080808;--p:#151515;--m:#aaa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#351015,transparent 36%),var(--bg);color:#f5f5f5;font-family:system-ui,Tahoma,Arial;min-height:100vh}.wrap{max-width:1050px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #392027;padding:10px 0 18px;gap:12px}.brand{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:900}.brand img{width:54px;height:54px;border-radius:13px}.brand b,h1 span{color:var(--r)}.tag{border:1px solid #51212a;color:#f3aab1;border-radius:30px;padding:7px 12px;font-size:12px}h1{font-size:clamp(30px,6vw,52px);margin:24px 0 8px}p{line-height:1.8}.muted{color:var(--m);font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin:16px 0}.card{background:linear-gradient(145deg,#171717,#0e0e0e);border:1px solid #2c2c2c;border-radius:16px;padding:19px}.card h2{font-size:18px;margin:0 0 10px}.btn{border:0;border-radius:10px;padding:12px 15px;background:var(--r);color:white;font-weight:800;cursor:pointer}.btn.secondary{background:#262626;border:1px solid #444}.btn:disabled{opacity:.45}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.code{font:800 29px ui-monospace,monospace;letter-spacing:6px;color:var(--r);background:#080808;padding:14px;border-radius:10px;text-align:center;margin:14px 0}.notice,.status{padding:12px;background:#1a1012;border-right:3px solid var(--r);border-radius:8px;font-size:13px;line-height:1.9}.status{background:#101010;border:1px solid #292929;color:#ddd}.device{border:1px solid #303030;border-radius:12px;padding:15px;background:#0d0d0d}.device h3{margin:0 0 7px;font-size:16px}.device .state{font-size:13px;color:#efb6bd;margin:6px 0 12px}.viewer{background:#050505;border:1px solid #3b2025;border-radius:12px;overflow:hidden;min-height:180px;display:grid;place-items:center}.viewer video{width:100%;max-height:65vh;object-fit:contain;background:#000;touch-action:none;cursor:crosshair}.viewer .empty{padding:30px;text-align:center;color:#999}footer{text-align:center;color:#666;padding:24px;font-size:12px}
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand"><img src="assets/kilo-hawk.svg" alt="صقر كيلوا"><span>كيلوا <b>🦅</b></span></div><div class="tag">KILLUA • CONTROL CENTER</div></header>
 <h1>لوحة <span>التحكم</span></h1><p class="muted">إدارة طلبات ربط الأجهزة التي تملكها أو لديك إذن صريح بإدارتها.</p>
@@ -19,7 +19,7 @@
 (() => {
  const URL="https://jxfddexgywjnivghndpj.supabase.co",KEY="sb_publishable_D5f6iNVdvQy0r8I7mBYTsQ_i7uMLjhR";
  const el=id=>document.getElementById(id),client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
- let accessToken="",currentCode="",activeSession=null,activePeer=null,signalTimer=null;
+ let accessToken="",currentCode="",activeSession=null,activePeer=null,activeControlChannel=null,signalTimer=null;
  async function api(action,extra={}){const response=await fetch(URL+"/functions/v1/device-pairing",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY,...(accessToken?{"Authorization":"Bearer "+accessToken}:{})},body:JSON.stringify({action,...extra})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok===false)throw new Error(data.error||"تعذر تنفيذ الطلب");return data;}
  function renderDevice(d){const box=document.createElement("article");box.className="device";const h=document.createElement("h3");h.textContent=d.device_name||"جهاز كيلوا";const st=document.createElement("div");st.className="state";st.textContent="الحالة: "+(d.status==="approved"?"معتمد":d.status==="pending"?"بانتظار موافقة المالك":d.status==="revoked"?"تم إلغاء الربط":d.status);const date=document.createElement("p");date.className="muted";date.textContent="تاريخ الطلب: "+new Date(d.created_at).toLocaleString("ar-EG");box.append(h,st,date);if(d.status==="approved"){const stream=document.createElement("button");stream.className="btn";stream.textContent="بدء بث الشاشة";stream.addEventListener("click",()=>startStream(d));box.append(stream);}if(d.status!=="revoked"){const b=document.createElement("button");b.className="btn secondary";b.style.marginInlineStart="8px";b.textContent=d.status==="approved"?"إلغاء الربط":"اعتماد الجهاز";b.addEventListener("click",async()=>{b.disabled=true;try{await api(d.status==="approved"?"revoke_device":"approve_device",{device_id:d.id});await loadDevices();}catch(e){el("authstatus").textContent=e.message;b.disabled=false;}});box.append(b);}return box;}
  async function loadDevices(){el("devices").replaceChildren();const result=await api("list_devices");if(!result.devices||!result.devices.length){const p=document.createElement("div");p.className="status";p.textContent="لا توجد أجهزة بعد. أنشئ رمز ربط ثم أدخله في التطبيق.";el("devices").append(p);return;}result.devices.forEach(d=>el("devices").append(renderDevice(d)));}
@@ -27,6 +27,7 @@
  async function stopStream(){
    if(signalTimer)clearInterval(signalTimer);
    signalTimer=null;
+   if(activeControlChannel){activeControlChannel.close();activeControlChannel=null;}
    if(activePeer){activePeer.close();activePeer=null;}
    if(activeSession){try{await api("owner_end_session",{session_id:activeSession});}catch(e){}}
    activeSession=null;
@@ -43,6 +44,9 @@
      activeSession=created.session.id;
      const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
      activePeer=pc;
+     activeControlChannel=pc.createDataChannel("killua-control");
+     activeControlChannel.onopen=()=>{el("streamstatus").textContent="البث متصل. اضغط أو اسحب داخل صورة الشاشة للتحكم إذا فُعّلت خدمة إمكانية الوصول على الهاتف.";};
+     activeControlChannel.onclose=()=>{el("streamstatus").textContent="قناة التحكم مغلقة؛ البث قد يظل متصلًا.";};
      pc.ontrack=e=>{el("screenvideo").srcObject=e.streams[0];el("videoempty").style.display="none";el("streamstatus").textContent="البث المباشر متصل.";};
      pc.onconnectionstatechange=()=>{el("streamstatus").textContent="حالة البث: "+pc.connectionState;};
      pc.onicecandidate=e=>{if(e.candidate&&activeSession===created.session.id)api("owner_send_signal",{session_id:activeSession,payload:{type:"candidate",candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex}}).catch(()=>{});};
@@ -75,6 +79,23 @@
  async function start(){try{let {data:{session}}=await client.auth.getSession();if(!session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;session=result.data.session;}accessToken=session.access_token;el("authstatus").textContent="متصل بحساب المالك. يمكنك إنشاء رمز ومراجعة طلبات الأجهزة.";el("pair").disabled=false;await loadDevices();}catch(e){el("authstatus").textContent="فشل تسجيل جلسة المالك: "+(e.message||"تحقق من تفعيل Anonymous Sign-ins في Supabase Auth.");el("pair").disabled=true;}}
  el("pair").addEventListener("click",async()=>{const b=el("pair");b.disabled=true;try{const r=await api("create_code");currentCode=r.code;el("paircode").textContent=currentCode;el("copy").disabled=false;el("pairnote").textContent="الرمز صالح لمدة 5 دقائق فقط. أدخله في تطبيق الجهاز المراد ربطه.";}catch(e){el("pairnote").textContent=e.message;}finally{b.disabled=false;}});
  el("copy").addEventListener("click",async()=>{if(!currentCode)return;try{await navigator.clipboard.writeText(currentCode);el("pairnote").textContent="تم نسخ رمز الربط.";}catch{el("pairnote").textContent="تعذر النسخ تلقائيًا؛ حدد الرمز وانسخه.";}});
+
+ let pointerStart=null;
+ el("screenvideo").addEventListener("pointerdown",event=>{
+   if(!activeControlChannel||activeControlChannel.readyState!=="open")return;
+   const rect=el("screenvideo").getBoundingClientRect();
+   pointerStart={x:(event.clientX-rect.left)/rect.width,y:(event.clientY-rect.top)/rect.height,time:Date.now()};
+   try{el("screenvideo").setPointerCapture(event.pointerId);}catch(e){}
+ });
+ el("screenvideo").addEventListener("pointerup",event=>{
+   if(!pointerStart||!activeControlChannel||activeControlChannel.readyState!=="open")return;
+   const rect=el("screenvideo").getBoundingClientRect();
+   const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height;
+   activeControlChannel.send(JSON.stringify({type:"gesture",x1:pointerStart.x,y1:pointerStart.y,x2:x,y2:y,duration:Math.min(900,Math.max(100,Date.now()-pointerStart.time))}));
+   pointerStart=null;
+ });
+ el("screenvideo").addEventListener("pointercancel",()=>pointerStart=null);
+
  el("stopstream").addEventListener("click",stopStream);
  el("refresh").addEventListener("click",()=>loadDevices().then(()=>el("authstatus").textContent="تم تحديث الأجهزة.").catch(e=>el("authstatus").textContent=e.message));start();
 })();
