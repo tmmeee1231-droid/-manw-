@@ -108,7 +108,7 @@ class ScreenBroadcastService : Service() {
             running = true
             pollSessions()
         } catch (e: Exception) {
-            KilluaDiagnostics.record(this, "CAPTURE_START_FAILED", e.javaClass.simpleName + ": " + (e.message ?: "no message"))
+            KilluaDiagnostics.record(this, "CAPTURE_START_FAILED", e.javaClass.simpleName)
             stopSelf()
         }
     }
