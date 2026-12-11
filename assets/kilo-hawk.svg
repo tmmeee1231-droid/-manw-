@@ -6,6 +6,6 @@
 <path d="M178 246 226 260 256 300 286 260 334 246 300 319 256 354 212 319Z" fill="url(#s)" stroke="#f22" stroke-width="5"/>
 <path d="M224 269 256 246 288 269 256 330Z" fill="#080808"/><path d="M235 282 256 264 277 282 256 311Z" fill="url(#r)"/>
 <path d="M64 350 164 324 215 360 256 343 297 360 348 324 448 350 356 390 256 410 156 390Z" fill="#151515" stroke="#a80d1b" stroke-width="6"/>
-<text x="256" y="391" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="66" font-weight="900" fill="#f2f2f2" stroke="#7d0711" stroke-width="2" paint-order="stroke">كيلو</text>
+<text x="256" y="391" text-anchor="middle" font-family="Tahoma,Arial,sans-serif" font-size="66" font-weight="900" fill="#f2f2f2" stroke="#7d0711" stroke-width="2" paint-order="stroke">كيلوا</text>
 <path d="M256 25 270 49 256 68 242 49Z" fill="#ef2638"/><path d="M205 438 256 408 307 438 256 486Z" fill="none" stroke="#e32639" stroke-width="8"/><path d="M256 424 278 447 256 470 234 447Z" fill="#d7192d"/>
 </svg>
