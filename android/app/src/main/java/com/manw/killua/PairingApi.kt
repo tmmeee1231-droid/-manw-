@@ -85,6 +85,38 @@ object PairingApi {
         prefs(context).edit().putString("device_id", deviceId).apply()
         return "تم إرسال طلب الربط. افتح لوحة كيلوا ووافق على الجهاز."
     }
+    private fun deviceCredentials(context: Context): Pair<String, String> {
+        val p = prefs(context)
+        return (p.getString("device_id", null) ?: error("لا يوجد جهاز مرتبط")) to readDeviceToken(context)
+    }
+
+    suspend fun requestedSessions(context: Context): List<JSONObject> {
+        val (id, token) = deviceCredentials(context)
+        val result = post(JSONObject().put("action", "device_sessions").put("device_id", id).put("device_token", token))
+        val array = result.optJSONArray("sessions") ?: org.json.JSONArray()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+    }
+
+    suspend fun pollDeviceSignals(context: Context, sessionId: String): List<JSONObject> {
+        val (id, token) = deviceCredentials(context)
+        val result = post(JSONObject().put("action", "device_poll_signals").put("device_id", id)
+            .put("device_token", token).put("session_id", sessionId))
+        val array = result.optJSONArray("signals") ?: org.json.JSONArray()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
+    }
+
+    suspend fun sendDeviceSignal(context: Context, sessionId: String, payload: JSONObject) {
+        val (id, token) = deviceCredentials(context)
+        post(JSONObject().put("action", "device_send_signal").put("device_id", id)
+            .put("device_token", token).put("session_id", sessionId).put("payload", payload))
+    }
+
+    suspend fun endDeviceSession(context: Context, sessionId: String) {
+        val (id, token) = deviceCredentials(context)
+        post(JSONObject().put("action", "device_end_session").put("device_id", id)
+            .put("device_token", token).put("session_id", sessionId))
+    }
+
     suspend fun checkStatus(context: Context): String {
         val deviceId = prefs(context).getString("device_id", null) ?: error("لا يوجد جهاز مرتبط")
         val result = post(JSONObject().put("action", "check_device_status").put("device_id", deviceId)
