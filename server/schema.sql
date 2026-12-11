@@ -30,3 +30,14 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS devices_owner_idx ON devices(owner_id);
 CREATE INDEX IF NOT EXISTS sessions_owner_idx ON sessions(owner_id, started_at DESC);
+
+-- One independent credential per enrolled device.
+-- Only a salted password hash is stored; never store the plaintext password.
+CREATE TABLE IF NOT EXISTS device_credentials (
+ device_id UUID PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+ password_hash TEXT NOT NULL,
+ failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts >= 0),
+ locked_until TIMESTAMPTZ,
+ password_changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
