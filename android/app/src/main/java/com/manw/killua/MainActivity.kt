@@ -287,6 +287,12 @@ private fun DeviceClientScreen(onLock: () -> Unit) {
                                 }, modifier = Modifier.fillMaxWidth()) { Text("إيقاف البث من الهاتف") }
                             }
                             Text("سيظهر مربع موافقة أندرويد وإشعار دائم أثناء مشاركة الشاشة.", color = Muted, fontSize = 11.sp)
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("إعداد إذن التحكم باللمس (اختياري)") }
+                            Text("فعّل خدمة كيلوا يدويًا فقط إذا أردت إرسال اللمسات والسحب من لوحة المالك. يمكنك إيقافها من نفس الإعدادات.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
                         }
                         if (paired) {
                             Spacer(Modifier.height(12.dp))
