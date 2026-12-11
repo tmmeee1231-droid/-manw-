@@ -99,11 +99,7 @@ private fun KilluaApp() {
                     }
                 )
             } else {
-                NativeDashboard(
-                    selectedTab = selectedTab,
-                    onTabChange = { selectedTab = it },
-                    onLock = { unlocked = false; password = "" }
-                )
+                DeviceClientScreen(onLock = { unlocked = false; password = "" })
             }
         }
     }
@@ -184,11 +180,7 @@ private fun LockScreen(
 }
 
 @Composable
-private fun NativeDashboard(
-    selectedTab: Int,
-    onTabChange: (Int) -> Unit,
-    onLock: () -> Unit
-) {
+private fun DeviceClientScreen(onLock: () -> Unit) {
     BackHandler { onLock() }
     Scaffold(
         containerColor = Black,
@@ -200,121 +192,50 @@ private fun NativeDashboard(
             ) {
                 Column {
                     Text("كيلوا 🦅", color = Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp)
-                    Text("مركز إدارة الأجهزة", color = Muted, fontSize = 11.sp)
+                    Text("عميل الجهاز", color = Muted, fontSize = 11.sp)
                 }
                 TextButton(onClick = onLock) { Text("قفل", color = Red) }
             }
-        },
-        bottomBar = {
-            NavigationBar(containerColor = Panel, contentColor = Color.White) {
-                NavigationBarItem(
-                    selected = selectedTab == 0, onClick = { onTabChange(0) },
-                    icon = { Icon(Icons.Default.Devices, contentDescription = null) },
-                    label = { Text("الأجهزة") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1, onClick = { onTabChange(1) },
-                    icon = { Icon(Icons.Default.Link, contentDescription = null) },
-                    label = { Text("ربط جهاز") }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2, onClick = { onTabChange(2) },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("الإعدادات") }
-                )
-            }
         }
     ) { padding ->
-        when (selectedTab) {
-            0 -> DevicesPage(Modifier.padding(padding))
-            1 -> PairingPage(Modifier.padding(padding))
-            else -> SettingsPage(Modifier.padding(padding))
-        }
-    }
-}
-
-@Composable
-private fun DevicesPage(modifier: Modifier = Modifier) {
-    LazyColumn(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Text("لوحة كيلوا", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
-            Text("إدارة الأجهزة التي وافق أصحابها على الربط.", color = Muted, fontSize = 13.sp)
-        }
-        item {
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("هذا الهاتف", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+            Text("جهّز هاتفك للربط بلوحة التحكم على الموقع.", color = Muted, fontSize = 13.sp)
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Devices, contentDescription = null, tint = Red)
-                        Spacer(Modifier.width(10.dp))
-                        Text("الأجهزة المرتبطة", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("حالة الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("غير مرتبط", color = Red, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("سيظهر رمز ربط مؤقت هنا بعد تفعيل خادم الربط. لن نعرض رمزًا محليًا وهميًا لا يعمل.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Red)) {
+                        Text("إنشاء رمز الربط — الخادم غير جاهز")
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Text("لا توجد أجهزة مرتبطة حتى الآن", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("بعد إعداد خادم الربط وموافقة صاحب الجهاز، ستظهر الأجهزة وحالة اتصالها هنا.", color = Muted, fontSize = 12.sp)
                 }
             }
-        }
-        item {
-            StatusCard(
-                title = "خدمة الاتصال",
-                detail = "لم يتم نشر خادم الربط بعد. لا يوجد اتصال عن بُعد نشط.",
-                status = "بانتظار إعداد الخادم"
-            )
-        }
-        item {
-            Text("الخصوصية", color = Red, fontWeight = FontWeight.Bold)
-            Text("لا تبدأ مشاركة الشاشة أو التحكم إلا بعد موافقة ظاهرة على الهاتف، مع إشعار مستمر وزر لإيقاف الجلسة.", color = Muted, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun PairingPage(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("ربط جهاز جديد", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        Text("الربط يتم برمز مؤقت، ثم يوافق صاحب الجهاز من هاتفه قبل إضافته إلى قائمتك.", color = Muted, fontSize = 13.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Link, contentDescription = null, tint = Red, modifier = Modifier.size(38.dp))
-                Spacer(Modifier.height(10.dp))
-                Text("إنشاء رمز ربط", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("إنشاء الرمز غير متاح حاليًا لأن خادم الربط لم يُنشر بعد. لن نعرض رمزًا وهميًا لا يعمل.", color = Muted, fontSize = 12.sp)
-                Spacer(Modifier.height(14.dp))
-                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Red)) {
-                    Text("الخادم غير جاهز")
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("كلمة مرور هذا الجهاز", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Text("سيكون لكل هاتف كلمة مرور مستقلة يحددها صاحبه. لن تُرسل كلمة المرور إلى الموقع كنص مكشوف.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                 }
             }
-        }
-        StatusCard(
-            title = "خطوات الربط",
-            detail = "١) إنشاء رمز من الخادم. ٢) إدخاله في التطبيق الموجود على الجهاز الآخر. ٣) موافقة صاحبه. ٤) ضبط كلمة مرور مستقلة لهذا الجهاز."
-        )
-    }
-}
-
-@Composable
-private fun SettingsPage(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("الإعدادات", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-        StatusCard(title = "حماية التطبيق", detail = "يطلب التطبيق كلمة المرور عند كل تشغيل وعند الرجوع إليه من الخلفية.")
-        StatusCard(title = "حماية الأجهزة", detail = "لكل جهاز كلمة مرور مستقلة. لا تُعرض كلمات المرور في لوحة الموقع ولا تُخزّن كنص صريح.")
-        StatusCard(title = "الجلسات", detail = "مشاركة الشاشة والتحكم تتطلب موافقة صريحة من الجهاز المستهدف، وإشعارًا ظاهرًا، وإمكانية الإيقاف.")
-    }
-}
-
-@Composable
-private fun StatusCard(title: String, detail: String, status: String? = null) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            if (status != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(status, color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("موافقة وصلاحيات", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Text("قبل مشاركة الشاشة سيطلب أندرويد موافقة صاحب الهاتف، وسيظهر إشعار دائم أثناء الجلسة مع زر إيقاف واضح.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Text("لا توجد مراقبة أو مشاركة شاشة في الخلفية.", color = Red, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
             }
-            Spacer(Modifier.height(7.dp))
-            Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+            Spacer(Modifier.weight(1f))
+            Text("التطبيق مستقل عن الموقع — الربط الفعلي ينتظر نشر الخادم.", color = Muted, fontSize = 11.sp)
         }
     }
 }
