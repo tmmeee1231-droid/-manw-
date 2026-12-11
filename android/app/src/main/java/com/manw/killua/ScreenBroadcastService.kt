@@ -21,6 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
@@ -230,6 +231,11 @@ class ScreenBroadcastService : Service() {
 
     override fun onDestroy() {
         running = false
+        runBlocking(Dispatchers.IO) {
+            peers.keys.toList().forEach { id ->
+                try { PairingApi.endDeviceSession(this@ScreenBroadcastService, id) } catch (_: Exception) { }
+            }
+        }
         peers.keys.toList().forEach { closePeer(it) }
         try { capturer?.stopCapture() } catch (_: Exception) {}
         capturer?.dispose()
@@ -253,10 +259,12 @@ class ScreenBroadcastService : Service() {
     private fun buildNotification(): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, ScreenBroadcastService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("كيلوا — بث الشاشة نشط")
             .setContentText("الشاشة تتم مشاركتها بموافقتك. افتح التطبيق لإيقاف البث.")
-            .setContentIntent(open).setOngoing(true).build()
+            .setContentIntent(open).addAction(android.R.drawable.ic_media_pause, "إيقاف البث", stop).setOngoing(true).build()
         else @Suppress("DEPRECATION") (Notification.Builder(this).setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentTitle("كيلوا — بث الشاشة نشط").setContentText("الشاشة تتم مشاركتها بموافقتك.")
             .setContentIntent(open).setOngoing(true).build())
