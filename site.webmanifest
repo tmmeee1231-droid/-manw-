@@ -1,0 +1,13 @@
+{
+  "name": "كيلو | KILLUA",
+  "short_name": "كيلو",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#090909",
+  "icons": [
+    { "src": "assets/kilo-hawk.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
