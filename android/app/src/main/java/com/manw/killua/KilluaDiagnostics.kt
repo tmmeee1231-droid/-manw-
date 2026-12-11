@@ -17,6 +17,7 @@ object KilluaDiagnostics {
     private const val EVENTS = "events"
     private const val LAST_CRASH = "last_crash"
     private const val TAG = "KILLUA_DIAG"
+    @Volatile private var crashHandlerInstalled = false
 
     @Synchronized
     fun record(context: Context, event: String, detail: String = "") {
@@ -36,7 +37,10 @@ object KilluaDiagnostics {
         } catch (_: Exception) { }
     }
 
+    @Synchronized
     fun installCrashHandler(context: Context) {
+        if (crashHandlerInstalled) return
+        crashHandlerInstalled = true
         val app = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
